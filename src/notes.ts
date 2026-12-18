@@ -196,8 +196,7 @@ export function decorateReading(plugin: YutoriBulletJournal, el: HTMLElement, ct
     const startAt = node.data.indexOf(m[1]);
     const tagNode = node.splitText(startAt);
     tagNode.splitText(m[1].length);
-    const span = el.ownerDocument.createElement("span");
-    span.className = "ybj-daytag";
+    const span = createSpan({ cls: "ybj-daytag" });
     tagNode.replaceWith(span);
     span.appendChild(tagNode);
   });
@@ -392,6 +391,7 @@ function buildHero(plugin: YutoriBulletJournal, el: HTMLElement, info: NoteInfo,
     const planned = listItems(view.getViewData()).length;
     sub.createDiv({ cls: "ybj-hero-weekday", text: h.planned(planned) });
     sub.createDiv({ cls: "ybj-hero-rel", text: h.future });
+    main.addClass("is-stack");
     const strip = main.createDiv({ cls: "ybj-hero-side ybj-mini-months" });
     for (let n = 0; n < 12; n++) {
       const mm = y.clone().add(n, "months");
