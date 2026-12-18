@@ -1,5 +1,5 @@
 import { ItemView, MarkdownRenderer, Menu, WorkspaceLeaf, setIcon } from "obsidian";
-import type { Moment } from "moment";
+import type { Moment } from "./time";
 import type YutoriBulletJournal from "./main";
 import { Item, heat, rate } from "./stats";
 import { icon, medal } from "./icons";

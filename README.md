@@ -1,10 +1,31 @@
 # Yutori Bullet Journal
 
-> **English:** A Bullet Journal you'll actually keep. A calendar in the right sidebar colored by how much you got done, a dashboard with your streak, level, daily goal ring, a six-month heatmap and badges, quick capture, and a weekly review — on top of the classic index, future/monthly/daily logs, collections, signifiers and task migration. Everything is counted from your notes, so every device shows the same numbers. Japanese and English.
+A Bullet Journal for Obsidian that you'll actually keep up with — the classic method, plus a calendar, a dashboard and a light reward system, in one plugin.
+
+![Dashboard](docs/dashboard.jpg)
+
+## Features (English)
+- **Calendar sidebar** — each day is shaded by how much you got done. Click a day to open (or create) its daily log.
+- **Dashboard** — streak, level and XP, a daily-goal ring, this month's completion rate, today's log with quick capture (task / event / note), upcoming items from your future and monthly logs, a six-month heatmap and 14 badges.
+- **Rewards** — +10 XP per completed task, +5 for logging a day, +20 for hitting your daily goal. Every 7-day streak earns a streak freeze (up to 2) that protects a missed day.
+- **Light effects** — a pop and a spark burst when you check a task, XP that flies into your level bar, a glowing goal ring, flipping badges and a level-up screen. Built only with the Web Animations API (no libraries), animating transform and opacity only. Choose Full / Light / Off; reduced-motion settings are respected.
+- **Hand-made SVG icons** — flame, star, freeze and badge medals look the same on every device, in light and dark themes.
+- **Classic Bullet Journal** — index, key, future log, monthly log (one line per day), daily logs and collections, all from editable templates.
+- **Signifiers** — tasks are normal checkboxes. Right-click (long-press on mobile) any list line to set: migrated `>`, scheduled `<`, cancelled `-`, event `o`, note `n`, priority `*`, inspiration `!`.
+- **Migration** — pick unfinished tasks from recent days (or last month) and move them to today (or this month); the originals are marked `>`.
+- **Weekly review** — three quick questions, saved as a note.
+- **Same numbers everywhere** — everything is counted from your notes, so synced devices show the same streak and level.
+- **Clean note view** — hides properties and the inline title in journal notes (optional).
+- Japanese and English.
+
+## Commands
+Open dashboard · Open calendar · Open today's daily log · Open this month's monthly log · Open this year's future log · Open index · New collection · Cycle signifier · Choose signifier · Migrate open tasks to today · Migrate last month's tasks to this month · Write weekly review · Export templates for editing
+
+---
+
+## 日本語
 
 紙のバレットジャーナルを、Obsidian で「続けられる形」にしたプラグインです。
-
-![ダッシュボード](docs/dashboard.jpg)
 
 ## 続けたくなるしくみ
 | | |

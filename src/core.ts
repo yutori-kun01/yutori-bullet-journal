@@ -1,5 +1,5 @@
 // Obsidian に依存しない部分（試験しやすいように分けている）
-import type { Moment } from "moment";
+import type { Moment } from "./time";
 import type { Strings } from "./i18n";
 
 /** チェックボックスの中の文字 = 記号 */

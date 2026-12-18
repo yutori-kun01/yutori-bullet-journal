@@ -14,10 +14,10 @@ import {
   TFile,
   WorkspaceLeaf,
   debounce,
-  moment,
   normalizePath,
 } from "obsidian";
-import type { Moment } from "moment";
+import { moment } from "./time";
+import type { Moment } from "./time";
 import {
   IndexEntry,
   OpenTask,

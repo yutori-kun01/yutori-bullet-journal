@@ -484,10 +484,10 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   will-change: transform, opacity;
 }
 .ybj-spark.is-star {
-  width: 12px;
-  height: 12px;
-  border-radius: 0;
-  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  box-shadow: 0 0 6px var(--ybj-color);
 }
 .ybj-shock {
   position: absolute;
