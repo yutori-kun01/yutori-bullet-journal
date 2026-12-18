@@ -197,8 +197,8 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   background: var(--background-modifier-hover);
   white-space: nowrap;
 }
-.ybj-chip-streak { filter: grayscale(1); }
-.ybj-chip-streak.is-lit { filter: none; background: color-mix(in srgb, var(--ybj-fire) 22%, transparent); }
+
+.ybj-chip-streak.is-lit { background: color-mix(in srgb, var(--ybj-fire) 22%, transparent); }
 
 /* 進み具合の棒と輪 */
 .ybj-bar {
@@ -293,16 +293,19 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   min-height: 150px;
   justify-content: center;
 }
-.ybj-card-icon { font-size: 1.6em; line-height: 1; }
+.ybj-card-icon { line-height: 0; margin-bottom: 2px; }
+.ybj-card-streak:not(.is-lit) .ybj-card-icon .ybj-icon-flame { filter: grayscale(1); opacity: 0.5; }
 .ybj-card-big { font-size: 2.2em; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ybj-card-label { font-weight: 600; font-size: var(--font-ui-small); }
 .ybj-card-sub { color: var(--text-muted); font-size: var(--font-ui-smaller); display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .ybj-card-level .ybj-bar { width: 100%; margin-top: 4px; }
-.ybj-card-streak .ybj-card-icon { filter: grayscale(1); opacity: 0.6; }
+
 .ybj-card-streak.is-lit { background: linear-gradient(160deg, color-mix(in srgb, var(--ybj-fire) 20%, var(--background-secondary)), var(--background-secondary)); }
-.ybj-card-streak.is-lit .ybj-card-icon { filter: none; opacity: 1; animation: ybj-flicker 2.4s ease-in-out infinite; }
-.ybj-freeze { filter: grayscale(1); opacity: 0.35; }
+
+.ybj-freezes { display: inline-flex; gap: 2px; }
+.ybj-freeze { filter: grayscale(1); opacity: 0.35; line-height: 0; }
 .ybj-freeze.is-on { filter: none; opacity: 1; }
+.theme-dark .ybj-card-streak.is-lit { background: linear-gradient(160deg, color-mix(in srgb, var(--ybj-fire) 26%, var(--background-secondary)), var(--background-secondary)); }
 
 .ybj-cols {
   display: grid;
@@ -430,12 +433,10 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   padding: 10px 4px;
   border-radius: 12px;
   background: var(--background-primary);
-  opacity: 0.45;
-  filter: grayscale(1);
   text-align: center;
 }
+.ybj-badge:not(.is-earned) .ybj-badge-name { color: var(--text-faint); }
 .ybj-badge.is-earned { opacity: 1; filter: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ybj-gold) 50%, transparent) inset; }
-.ybj-badge-icon { font-size: 1.6em; line-height: 1.1; }
 .ybj-badge-name { font-size: var(--font-ui-smaller); line-height: 1.3; }
 .ybj-foot { text-align: center; color: var(--text-faint); font-size: var(--font-ui-smaller); }
 
@@ -451,7 +452,78 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
 .is-mobile .ybj-card { min-height: 130px; padding: 12px; }
 .is-mobile .ybj-item { padding: 10px 4px; }
 
+/* ---------- アイコン（立体風 SVG） ---------- */
+.ybj-icon { display: inline-block; vertical-align: middle; flex: none; overflow: visible; }
+.ybj-icon-shadow { fill: #000; opacity: 0.16; }
+.ybj-icon-gloss { fill: #fff; opacity: 0.5; }
+.theme-dark .ybj-icon-shadow { opacity: 0.4; }
+.ybj-chip { display: inline-flex; align-items: center; gap: 4px; }
+.ybj-chip-streak .ybj-icon-flame { filter: grayscale(1); opacity: 0.55; }
+.ybj-chip-streak.is-lit .ybj-icon-flame { filter: none; opacity: 1; }
+.ybj-with-icon { display: flex; align-items: center; gap: 8px; }
+/* 炎はゆらゆら（transform だけなので軽い） */
+.ybj-flame-host.is-lit .ybj-card-icon .ybj-icon-flame { transform-origin: 50% 90%; animation: ybj-sway 2.6s ease-in-out infinite; }
+@keyframes ybj-sway { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(3deg) scale(1.06, 1.1); } }
+
+/* バッジ（メダル） */
+.ybj-medal { position: relative; display: inline-flex; transform-style: preserve-3d; }
+.ybj-medal:not(.is-earned) .ybj-medal-svg { filter: grayscale(1) brightness(1.05); opacity: 0.35; }
+.theme-dark .ybj-medal:not(.is-earned) .ybj-medal-svg { filter: grayscale(1) brightness(0.8); opacity: 0.4; }
+.ybj-medal-lock { position: absolute; right: -2px; bottom: -2px; }
+.ybj-badge.is-earned .ybj-medal { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ybj-badge.is-earned:hover .ybj-medal { transform: perspective(300px) rotateY(18deg) translateY(-2px) scale(1.06); }
+
 /* ---------- 演出 ---------- */
+.ybj-fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: var(--layer-notice); contain: strict; }
+.ybj-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ybj-color);
+  will-change: transform, opacity;
+}
+.ybj-spark.is-star {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.ybj-shock {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--ybj-gold);
+  will-change: transform, opacity;
+}
+.ybj-xp-chip {
+  position: absolute;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.95em;
+  color: #fff;
+  background: linear-gradient(180deg, #ffc93c, #ff8a00);
+  box-shadow: 0 4px 12px rgba(255, 138, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 0 rgba(150, 70, 0, 0.45);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.ybj-bar-xp { transform-origin: 50% 50%; }
+.ybj-bar-xp.is-flash .ybj-bar-fill { filter: brightness(1.35); }
+.ybj-item-text { position: relative; }
+.ybj-strike {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--ybj-accent);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
 .ybj-toasts {
   position: fixed;
   left: 50%;
@@ -465,33 +537,33 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   pointer-events: none;
 }
 .ybj-toast {
-  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 10px;
   border-radius: 999px;
   background: var(--background-primary);
   box-shadow: var(--shadow-l);
   border: 1px solid var(--background-modifier-border);
   font-weight: 700;
-  animation: ybj-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.ybj-toast-xp { color: var(--ybj-gold); font-size: 1.15em; }
-.ybj-toast-big { font-size: 1.05em; padding: 10px 20px; }
-.ybj-toast.is-leaving { animation: ybj-leave 0.4s ease both; }
+.ybj-toast-icon { display: flex; }
 .ybj-confetti {
   position: fixed;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
   z-index: var(--layer-notice);
+  contain: strict;
 }
 .ybj-confetti-piece {
   position: absolute;
-  top: -12px;
-  left: var(--ybj-x);
+  top: 0;
   width: 8px;
   height: 12px;
   border-radius: 2px;
   background: var(--ybj-color);
-  animation: ybj-fall var(--ybj-dur) cubic-bezier(0.3, 0.6, 0.6, 1) var(--ybj-delay) both;
+  will-change: transform;
 }
 .ybj-levelup .modal-content {
   display: flex;
@@ -499,35 +571,36 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   align-items: center;
   text-align: center;
   gap: 8px;
-  padding: 12px 8px 4px;
+  padding: 8px 8px 4px;
+  overflow: hidden;
 }
-.ybj-levelup-badge {
-  width: 96px;
-  height: 96px;
+.ybj-levelup-stage { position: relative; width: 180px; height: 160px; display: flex; align-items: center; justify-content: center; }
+.ybj-levelup-rays {
+  position: absolute;
+  inset: -20px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.6em;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--ybj-gold) 38%, transparent) 0 10deg, transparent 10deg 30deg);
+  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: ybj-spin 14s linear infinite;
+}
+.ybj-levelup-star { position: relative; display: flex; align-items: center; justify-content: center; }
+.ybj-levelup-num {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2.8em;
   font-weight: 900;
   color: #fff;
-  background: radial-gradient(circle at 30% 30%, #ffd54f, var(--ybj-fire));
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--ybj-fire) 45%, transparent);
-  animation: ybj-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  text-shadow: 0 2px 0 #c46d00, 0 4px 10px rgba(0, 0, 0, 0.25);
 }
-.ybj-levelup h2 { margin: 8px 0 0; }
+.ybj-levelup h2 { margin: 4px 0 0; }
 .ybj-levelup p { color: var(--text-muted); margin: 0 0 8px; }
-
-@keyframes ybj-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes ybj-leave { to { transform: translateY(10px); opacity: 0; } }
-@keyframes ybj-fall {
-  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
-  100% { transform: translate(var(--ybj-drift), 105vh) rotate(var(--ybj-rot)); opacity: 0.9; }
-}
-@keyframes ybj-flicker { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12) rotate(-4deg); } }
+@keyframes ybj-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .ybj-confetti { display: none; }
-  .ybj-toast, .ybj-levelup-badge, .ybj-card-streak.is-lit .ybj-card-icon { animation: none; }
+  .ybj-confetti, .ybj-fx-layer { display: none; }
+  .ybj-levelup-rays, .ybj-flame-host.is-lit .ybj-card-icon .ybj-icon-flame { animation: none; }
 }
 
 /* ---------- 週のふり返り ---------- */

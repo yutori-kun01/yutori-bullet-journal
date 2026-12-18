@@ -42,6 +42,8 @@ import { UI, UiStrings } from "./ui-strings";
 import { DayStat, Item, Stats, computeStats, dayXp, diffStats, Changes, listItems, monthSection, parseDay } from "./stats";
 import { CALENDAR_VIEW, CalendarView, DASHBOARD_VIEW, DashboardView, GLYPHS as MENU_GLYPHS, signifierMenu } from "./views";
 import { LevelUpModal, confetti, toast } from "./celebrate";
+import { FxLevel, burst, flare, flip, flyXp, pop, ringGlow, setFxLevel } from "./fx";
+import { icon, medal } from "./icons";
 import { ReviewModal, reviewNote } from "./review";
 
 interface Settings {
@@ -54,7 +56,7 @@ interface Settings {
   signifiersEverywhere: boolean;
   startup: "none" | "daily" | "dashboard";
   dailyGoal: number;
-  celebrate: boolean;
+  effects: FxLevel;
   hideProperties: boolean;
   calendarOnOpen: boolean;
   streakReminder: boolean;
@@ -74,7 +76,7 @@ function defaultsFor(lang: Lang): Settings {
     signifiersEverywhere: false,
     startup: "none",
     dailyGoal: 3,
-    celebrate: true,
+    effects: "full",
     hideProperties: true,
     calendarOnOpen: true,
     streakReminder: true,
@@ -111,6 +113,7 @@ export default class YutoriBulletJournal extends Plugin {
   private lastToday = "";
   private wasBujo = false;
   private hintShown = false;
+  private lastPointer: { x: number; y: number; t: number } | null = null;
   private recomputeSoon = debounce(() => this.recompute(), 300, true);
 
   get s(): Strings {
@@ -124,10 +127,12 @@ export default class YutoriBulletJournal extends Plugin {
   }
 
   async onload() {
-    const stored = (await this.loadData()) as (Partial<Settings> & { openDailyOnStartup?: boolean }) | null;
+    const stored = (await this.loadData()) as (Partial<Settings> & { openDailyOnStartup?: boolean; celebrate?: boolean }) | null;
     const lang: Lang = stored?.lang ?? (moment.locale().startsWith("ja") ? "ja" : "en");
     this.settings = { ...defaultsFor(lang), ...(stored ?? {}) };
     if (stored?.openDailyOnStartup && !stored.startup) this.settings.startup = "daily";
+    if (stored?.celebrate === false && !stored.effects) this.settings.effects = "off";
+    setFxLevel(this.settings.effects);
     this.applyBodyClass();
 
     this.registerView(CALENDAR_VIEW, (leaf) => new CalendarView(leaf, this));
@@ -188,8 +193,15 @@ export default class YutoriBulletJournal extends Plugin {
     const guard = (e: Event) => {
       const el = e.target;
       if (!(el instanceof HTMLInputElement) || !el.hasClass("task-list-item-checkbox")) return;
+      if (e instanceof MouseEvent) this.lastPointer = { x: e.clientX, y: e.clientY, t: Date.now() };
       if (!el.closest(".bujo, .ybj-journal") && !this.settings.signifiersEverywhere) return;
       const char = el.closest("[data-task]")?.getAttribute("data-task") ?? " ";
+      if (char === " " && e.type === "click") {
+        // ノートでタスクを完了にした瞬間：弾んで、星がはじける
+        pop(el);
+        if (e instanceof MouseEvent) burst(el.ownerDocument, e.clientX, e.clientY);
+        return;
+      }
       if (char === " " || char === "x" || char === "X") return;
       e.preventDefault();
       e.stopPropagation();
@@ -264,6 +276,7 @@ export default class YutoriBulletJournal extends Plugin {
   }
 
   async saveSettings() {
+    setFxLevel(this.settings.effects);
     await this.saveData(this.settings);
     this.applyBodyClass();
     this.recompute();
@@ -342,7 +355,7 @@ export default class YutoriBulletJournal extends Plugin {
     const next = computeStats([...this.dayCache.values()], today, this.settings.dailyGoal, this.reviewCount());
     const ch = diffStats(this.stats, next);
     this.stats = next;
-    if (this.wantCelebrate && this.settings.celebrate) this.celebrate(ch);
+    if (this.wantCelebrate) this.celebrate(ch);
     this.wantCelebrate = false;
     this.refreshViews();
   }
@@ -350,17 +363,36 @@ export default class YutoriBulletJournal extends Plugin {
   private celebrate(ch: Changes) {
     const ui = this.ui;
     const st = this.stats!;
-    if (ch.xpGained > 0) toast(ui.xpGain(ch.xpGained), "xp");
-    if (ch.streakUp) {
-      toast(ui.streakKept(st.streak), "big");
-      confetti(30);
+    const doc = activeDocument;
+    const lp = this.lastPointer && Date.now() - this.lastPointer.t < 4000 ? this.lastPointer : null;
+    const x = lp?.x ?? doc.documentElement.clientWidth / 2;
+    const y = lp?.y ?? doc.documentElement.clientHeight - 120;
+    if (ch.xpGained > 0) flyXp(doc, x, y, ui.xpGain(ch.xpGained));
+    if (this.settings.effects === "off") {
+      if (ch.levelUp) new LevelUpModal(this.app, ch.levelUp, ui.levelUpTitle(ch.levelUp), ui.levelUpBody, ui.ok).open();
+      return;
     }
-    if (ch.goalReached) {
-      toast(ui.goalReached, "big");
-      confetti(60);
+    // 画面が描き直されてから動かす
+    window.setTimeout(() => {
+      if (ch.streakUp) {
+        flare(doc);
+        toast(ui.streakKept(st.streak), (b) => icon(b, "flame", 26));
+      }
+      if (ch.goalReached) {
+        ringGlow(doc);
+        toast(ui.goalReached, (b) => icon(b, "target", 26));
+        confetti(50);
+      }
+      for (const id of ch.newBadges) {
+        toast(ui.badgeEarned(ui.badgeNames[id]?.[0] ?? id), (b) => flip(medal(b, id, 30, true)));
+        const card = doc.querySelector(`.ybj-badge[data-badge="${id}"] .ybj-medal`);
+        if (card) flip(card);
+      }
+    }, 120);
+    if (ch.levelUp) {
+      const lv = ch.levelUp;
+      window.setTimeout(() => new LevelUpModal(this.app, lv, ui.levelUpTitle(lv), ui.levelUpBody, ui.ok).open(), 900);
     }
-    for (const id of ch.newBadges) toast(ui.badgeEarned(ui.badgeNames[id]?.[0] ?? id), "big");
-    if (ch.levelUp) new LevelUpModal(this.app, ch.levelUp, ui.levelUpTitle(ch.levelUp), ui.levelUpBody, ui.ok).open();
   }
 
   refreshViews() {
@@ -1050,8 +1082,15 @@ class SettingsTab extends PluginSettingTab {
       .addSlider((sl) => sl.setLimits(1, 10, 1).setValue(st.dailyGoal).onChange(async (v) => { st.dailyGoal = v; await p.saveSettings(); }));
     new Setting(containerEl)
       .setName(ja ? "達成したときの演出" : "Celebrations")
-      .setDesc(ja ? "経験値の表示・紙吹雪・レベルアップの画面" : "XP toasts, confetti and level-up screens")
-      .addToggle((t) => t.setValue(st.celebrate).onChange(async (v) => { st.celebrate = v; await p.saveSettings(); }));
+      .setDesc(ja ? "チェックしたときに星がはじける・経験値が飛ぶ・紙吹雪など。動きを減らす設定の端末では、自動で止まります" : "Sparks, flying XP and confetti. Turned off automatically when your device asks for reduced motion")
+      .addDropdown((d) =>
+        d
+          .addOption("full", ja ? "しっかり" : "Full")
+          .addOption("light", ja ? "控えめ（紙吹雪なし・粒は少なめ）" : "Light")
+          .addOption("off", ja ? "なし（数字だけ）" : "Off")
+          .setValue(st.effects)
+          .onChange(async (v) => { st.effects = v as FxLevel; await p.saveSettings(); }),
+      );
     new Setting(containerEl)
       .setName(ja ? "連続記録のお知らせ" : "Streak reminder")
       .setDesc(ja ? "Obsidian を開いたとき、今日まだ書いていなければ1日1回お知らせします" : "Once a day when you open Obsidian, if you haven't logged yet")

@@ -2,6 +2,8 @@ import { ItemView, MarkdownRenderer, Menu, WorkspaceLeaf, setIcon } from "obsidi
 import type { Moment } from "moment";
 import type YutoriBulletJournal from "./main";
 import { Item, heat, rate } from "./stats";
+import { icon, medal } from "./icons";
+import { burst, pop, strike } from "./fx";
 
 export const CALENDAR_VIEW = "ybj-calendar";
 export const DASHBOARD_VIEW = "ybj-dashboard";
@@ -15,7 +17,7 @@ function ring(parent: HTMLElement, value: number, label: string, sub?: string) {
   svg.createSvg("circle", { cls: "ybj-ring-track", attr: { cx: "18", cy: "18", r: "15.9155" } });
   const v = Math.max(0, Math.min(1, value));
   svg.createSvg("circle", {
-    cls: `ybj-ring-value${v >= 1 ? " is-full" : ""}`,
+    cls: v >= 1 ? ["ybj-ring-value", "is-full"] : "ybj-ring-value",
     attr: { cx: "18", cy: "18", r: "15.9155", "stroke-dasharray": `${(v * 100).toFixed(1)} 100` },
   });
   const center = wrap.createDiv({ cls: "ybj-ring-center" });
@@ -122,10 +124,18 @@ export class CalendarView extends ItemView {
     if (st) {
       const sum = el.createDiv({ cls: "ybj-cal-summary" });
       const row = sum.createDiv({ cls: "ybj-cal-chips" });
-      row.createSpan({ cls: `ybj-chip ybj-chip-streak${st.todayLogged ? " is-lit" : ""}`, text: `🔥 ${ui.streak(st.streak)}` });
-      row.createSpan({ cls: "ybj-chip", text: `⭐ ${ui.level(st.level.level)}` });
-      if (st.freezes) row.createSpan({ cls: "ybj-chip", text: `🧊 ×${st.freezes}`, attr: { "aria-label": ui.freezeHelp } });
-      bar(sum, st.level.progress, "ybj-bar-xp");
+      const c1 = row.createSpan({ cls: `ybj-chip ybj-chip-streak ybj-flame-host${st.todayLogged ? " is-lit" : ""}` });
+      icon(c1, "flame", 16);
+      c1.createSpan({ text: ui.streak(st.streak) });
+      const c2 = row.createSpan({ cls: "ybj-chip" });
+      icon(c2, "star", 16);
+      c2.createSpan({ text: ui.level(st.level.level) });
+      if (st.freezes) {
+        const c3 = row.createSpan({ cls: "ybj-chip", attr: { "aria-label": ui.freezeHelp } });
+        icon(c3, "ice", 16);
+        c3.createSpan({ text: `×${st.freezes}` });
+      }
+      bar(sum, st.level.progress, "ybj-bar-xp ybj-xp-target");
       sum.createDiv({ cls: "ybj-cal-sub", text: `${ui.goal}：${ui.goalSub(st.today.done, p.settings.dailyGoal)}` });
     }
     const open = el.createEl("button", { cls: "ybj-cal-open mod-cta", text: ui.openDashboard });
@@ -136,6 +146,7 @@ export class CalendarView extends ItemView {
 // ---------------- ダッシュボード（タブ） ----------------
 export class DashboardView extends ItemView {
   private draftChar = " ";
+  private justDone = -1;
   private draft = "";
 
   constructor(leaf: WorkspaceLeaf, private plugin: YutoriBulletJournal) {
@@ -187,20 +198,20 @@ export class DashboardView extends ItemView {
 
     // 4つの数字
     const cards = page.createDiv({ cls: "ybj-cards" });
-    const streak = cards.createDiv({ cls: `ybj-card ybj-card-streak${st.todayLogged ? " is-lit" : ""}` });
-    streak.createDiv({ cls: "ybj-card-icon", text: "🔥" });
+    const streak = cards.createDiv({ cls: `ybj-card ybj-card-streak ybj-flame-host${st.todayLogged ? " is-lit" : ""}` });
+    icon(streak.createDiv({ cls: "ybj-card-icon" }), "flame", 44);
     streak.createDiv({ cls: "ybj-card-big", text: String(st.streak) });
     streak.createDiv({ cls: "ybj-card-label", text: ui.streakUnit });
     const fr = streak.createDiv({ cls: "ybj-card-sub" });
     fr.createSpan({ text: ui.streakSub(st.bestStreak) });
     const fz = fr.createSpan({ cls: "ybj-freezes", attr: { "aria-label": ui.freezeHelp } });
-    for (let i = 0; i < 2; i++) fz.createSpan({ cls: `ybj-freeze${i < st.freezes ? " is-on" : ""}`, text: "🧊" });
+    for (let i = 0; i < 2; i++) icon(fz.createSpan({ cls: `ybj-freeze${i < st.freezes ? " is-on" : ""}` }), "ice", 18);
 
     const lv = cards.createDiv({ cls: "ybj-card ybj-card-level" });
-    lv.createDiv({ cls: "ybj-card-icon", text: "⭐" });
+    icon(lv.createDiv({ cls: "ybj-card-icon" }), "star", 44);
     lv.createDiv({ cls: "ybj-card-big", text: String(st.level.level) });
     lv.createDiv({ cls: "ybj-card-label", text: ui.level(st.level.level) });
-    bar(lv, st.level.progress, "ybj-bar-xp");
+    bar(lv, st.level.progress, "ybj-bar-xp ybj-xp-target");
     lv.createDiv({ cls: "ybj-card-sub", text: ui.xp(st.level.into, st.level.need) });
 
     const goal = cards.createDiv({ cls: "ybj-card ybj-card-goal" });
@@ -279,7 +290,9 @@ export class DashboardView extends ItemView {
 
     if (p.reviewDue()) {
       const rv = side.createDiv({ cls: "ybj-panel ybj-review-card" });
-      rv.createDiv({ cls: "ybj-panel-title", text: `📝 ${ui.review}` });
+      const rt = rv.createDiv({ cls: "ybj-panel-title ybj-with-icon" });
+      icon(rt, "note", 22);
+      rt.createSpan({ text: ui.review });
       rv.createDiv({ cls: "ybj-card-sub", text: ui.reviewStats(...p.weekNumbers()) });
       const b = rv.createEl("button", { cls: "mod-cta", text: ui.cmdReview });
       b.addEventListener("click", () => void p.openReview());
@@ -298,8 +311,8 @@ export class DashboardView extends ItemView {
     const grid = bd.createDiv({ cls: "ybj-badges" });
     for (const b of st.badges) {
       const [name, desc] = ui.badgeNames[b.id] ?? [b.id, ""];
-      const c = grid.createDiv({ cls: `ybj-badge${b.earned ? " is-earned" : ""}`, attr: { "aria-label": desc } });
-      c.createDiv({ cls: "ybj-badge-icon", text: b.earned ? b.icon : "🔒" });
+      const c = grid.createDiv({ cls: `ybj-badge${b.earned ? " is-earned" : ""}`, attr: { "aria-label": desc, "data-badge": b.id } });
+      medal(c, b.id, 46, b.earned);
       c.createDiv({ cls: "ybj-badge-name", text: name });
     }
 
@@ -314,8 +327,20 @@ export class DashboardView extends ItemView {
       box.checked = it.char !== " ";
       box.addEventListener("click", (e) => {
         e.preventDefault();
+        if (it.char === " ") {
+          const r = box.getBoundingClientRect();
+          burst(box.ownerDocument, r.left + r.width / 2, r.top + r.height / 2);
+          this.justDone = it.line;
+        }
         void p.setItem(path, it.line, it.char === " " ? "x" : " ");
       });
+      if (this.justDone === it.line && it.char !== " ") {
+        this.justDone = -1;
+        window.requestAnimationFrame(() => {
+          pop(box, 1.4);
+          strike(row.querySelector(".ybj-item-text") ?? row);
+        });
+      }
     } else {
       const g = row.createSpan({ cls: "ybj-item-glyph", text: it.char === null ? "–" : GLYPHS[it.char] ?? it.char });
       g.addEventListener("click", (e) => signifierMenu(p, e, (c) => void p.setItem(path, it.line, c)));
