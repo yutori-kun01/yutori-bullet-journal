@@ -1,8 +1,27 @@
 # Yutori Bullet Journal
 
-> **English:** Run a Bullet Journal in your Obsidian vault with one plugin: an index, future log, monthly log (with a calendar), daily logs and collections made from templates; signifiers shown the way you would draw them on paper; and a migration screen that moves unfinished tasks to today or this month. Templates can be exported and edited. Japanese and English.
+> **English:** A Bullet Journal you'll actually keep. A calendar in the right sidebar colored by how much you got done, a dashboard with your streak, level, daily goal ring, a six-month heatmap and badges, quick capture, and a weekly review — on top of the classic index, future/monthly/daily logs, collections, signifiers and task migration. Everything is counted from your notes, so every device shows the same numbers. Japanese and English.
 
-紙のバレットジャーナルを、Obsidian でそのまま回すためのプラグインです。テンプレート・記号・移行が、これ1つでそろいます。
+紙のバレットジャーナルを、Obsidian で「続けられる形」にしたプラグインです。
+
+![ダッシュボード](docs/dashboard.jpg)
+
+## 続けたくなるしくみ
+| | |
+|---|---|
+| 右のカレンダー | その日どれだけできたかで色が濃くなります。日付を押すとその日のログへ |
+| ダッシュボード | 連続記録・レベル・今日の目標の輪・今月の達成率・今日のログ・これからの予定・半年分の積み重ね・バッジを1画面に |
+| 経験値とレベル | 完了 +10、移行 +2、取り消し +1、その日に書く +5、目標達成 +20 |
+| 連続記録とおやすみ券 | 1行でも書けば連続記録。7日続くごとに「おやすみ券」がもらえ、書けなかった日を1日守ります |
+| 演出 | チェックすると「+10 XP」、目標達成・バッジ獲得で紙吹雪、レベルアップで大きな画面（設定でオフにできます） |
+| 週のふり返り | 金〜日曜に、3つの問いに答えるだけのふり返り画面 |
+| どの端末でも同じ | 数字はノートの中身から毎回数えるので、同期すれば PC とスマホで同じ記録になります |
+
+## 操作
+- タスクは普通のチェックボックス。押せば完了です
+- 記号を変えたいときは、行を**右クリック**（スマホは長押し）。記号の意味も一緒に出ます
+- ノートでは、プロパティと上の大きなファイル名を隠して、すっきり見せます（設定で戻せます）
+- ダッシュボードの入力欄にひとこと書いて Enter で、今日のログに足せます（タスク・予定・メモ）
 
 ## できること
 
@@ -14,7 +33,7 @@
 | マンスリーログ | 1日1行のカレンダー、その月のタスク、ふり返り |
 | デイリーログ | 今日の記録。前の日・次の日・その月へのリンクつき |
 | コレクション | 「読みたい本」など、テーマごとのページ |
-| 記号の表示 | チェックボックスの中の文字を、紙と同じ記号で表示します |
+| 記号の表示 | タスク以外の記号（> < — ○ – ★ !）を、紙と同じ形で表示します |
 | 記号の切り替え | タスク → 完了 → 移行 → 予定へ → 取り消し の順に1つ進める／一覧から選ぶ |
 | 移行 | 終わらなかったタスクを一覧で選んで、今日・今月へ移す。元の行は「>」になります |
 | テンプレートの編集 | テンプレートを書き出して、自分の形に書き換えられます |
@@ -23,14 +42,14 @@
 
 | 書き方 | 表示 | 意味 |
 |---|---|---|
-| `- [ ]` | • | タスク |
-| `- [x]` | × | 完了 |
+| `- [ ]` | ☐ | タスク |
+| `- [x]` | ☑ | 完了 |
 | `- [>]` | > | 移行した |
 | `- [<]` | < | 予定へ回した（フューチャーログへ） |
-| `- [-]` | ~~•~~ | 取り消し |
+| `- [-]` | — | 取り消し |
 | `- [o]` | ○ | 予定・できごと |
 | `- [n]` | – | メモ |
-| `- [*]` | * | 優先 |
+| `- [*]` | ★ | 優先 |
 | `- [!]` | ! | ひらめき |
 
 記号は、このプラグインで作ったノートにだけ表示されます。設定で、すべてのノートに広げることもできます。
@@ -39,6 +58,9 @@
 
 | コマンド | 内容 |
 |---|---|
+| ダッシュボードを開く | 左のリボンのボタンでも開けます |
+| カレンダーを開く | 右のサイドバーに出します |
+| 週のふり返りを書く | |
 | 今日のデイリーログを開く | 無ければテンプレートから作る（左のリボンのボタンでも開けます） |
 | 今月のマンスリーログを開く | |
 | 今年のフューチャーログを開く | |
@@ -85,6 +107,7 @@
 - **No network use.** This plugin does not connect to the internet.
 - **No account required, no telemetry, no ads, no payments.**
 - It only creates and edits notes inside the folder you set (default: `バレットジャーナル` / `Bullet Journal`).
+- Streaks, XP and badges are computed from your notes each time; nothing is stored or sent elsewhere.
 
 - ネット通信はしません。アカウントも不要です
 - 利用状況の送信・広告・課金はありません

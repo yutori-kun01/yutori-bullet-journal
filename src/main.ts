@@ -1,13 +1,19 @@
 import {
   App,
   Editor,
+  MarkdownPostProcessorContext,
+  MarkdownView,
   Modal,
   Notice,
+  Platform,
   Plugin,
   PluginSettingTab,
   Setting,
   SuggestModal,
+  TAbstractFile,
   TFile,
+  WorkspaceLeaf,
+  debounce,
   moment,
   normalizePath,
 } from "obsidian";
@@ -28,8 +34,15 @@ import {
   notePath,
   render,
   setLine,
+  appendItems,
+  setLineAt,
 } from "./core";
 import { Lang, STRINGS, Strings } from "./i18n";
+import { UI, UiStrings } from "./ui-strings";
+import { DayStat, Item, Stats, computeStats, dayXp, diffStats, Changes, listItems, monthSection, parseDay } from "./stats";
+import { CALENDAR_VIEW, CalendarView, DASHBOARD_VIEW, DashboardView, GLYPHS as MENU_GLYPHS, signifierMenu } from "./views";
+import { LevelUpModal, confetti, toast } from "./celebrate";
+import { ReviewModal, reviewNote } from "./review";
 
 interface Settings {
   lang: Lang;
@@ -39,7 +52,14 @@ interface Settings {
   futureFormat: string;
   lookbackDays: number;
   signifiersEverywhere: boolean;
-  openDailyOnStartup: boolean;
+  startup: "none" | "daily" | "dashboard";
+  dailyGoal: number;
+  celebrate: boolean;
+  hideProperties: boolean;
+  calendarOnOpen: boolean;
+  streakReminder: boolean;
+  calendarPlaced: boolean;
+  lastReminder: string;
 }
 
 function defaultsFor(lang: Lang): Settings {
@@ -52,7 +72,14 @@ function defaultsFor(lang: Lang): Settings {
     futureFormat: s.futureFormat,
     lookbackDays: 7,
     signifiersEverywhere: false,
-    openDailyOnStartup: false,
+    startup: "none",
+    dailyGoal: 3,
+    celebrate: true,
+    hideProperties: true,
+    calendarOnOpen: true,
+    streakReminder: true,
+    calendarPlaced: false,
+    lastReminder: "",
   };
 }
 
@@ -68,7 +95,7 @@ const NAV: Record<Lang, { prev: string; next: string }> = {
   en: { prev: "← Previous day", next: "Next day →" },
 };
 
-const GLYPHS: Record<string, string> = { " ": "•", x: "×", ">": ">", "<": "<", "-": "•", o: "○", n: "–", "*": "*", "!": "!" };
+const GLYPHS = MENU_GLYPHS;
 
 interface Candidate extends OpenTask {
   file: TFile;
@@ -77,23 +104,46 @@ interface Candidate extends OpenTask {
 
 export default class YutoriBulletJournal extends Plugin {
   settings: Settings = defaultsFor("ja");
+  stats: Stats | null = null;
+  activeDate: string | null = null;
+  private dayCache = new Map<string, DayStat>();
+  private wantCelebrate = false;
+  private lastToday = "";
+  private wasBujo = false;
+  private hintShown = false;
+  private recomputeSoon = debounce(() => this.recompute(), 300, true);
 
   get s(): Strings {
     return STRINGS[this.settings.lang];
   }
+  get ui(): UiStrings {
+    return UI[this.settings.lang];
+  }
+  get isMobile(): boolean {
+    return Platform.isMobile;
+  }
 
   async onload() {
-    const stored = (await this.loadData()) as Partial<Settings> | null;
+    const stored = (await this.loadData()) as (Partial<Settings> & { openDailyOnStartup?: boolean }) | null;
     const lang: Lang = stored?.lang ?? (moment.locale().startsWith("ja") ? "ja" : "en");
     this.settings = { ...defaultsFor(lang), ...(stored ?? {}) };
+    if (stored?.openDailyOnStartup && !stored.startup) this.settings.startup = "daily";
     this.applyBodyClass();
 
+    this.registerView(CALENDAR_VIEW, (leaf) => new CalendarView(leaf, this));
+    this.registerView(DASHBOARD_VIEW, (leaf) => new DashboardView(leaf, this));
+
     const s = this.s;
+    const ui = this.ui;
+    this.addRibbonIcon("layout-dashboard", ui.openDashboard, () => void this.openDashboard());
     this.addRibbonIcon("notebook-pen", s.ribbon, () => void this.openDaily(this.today()));
+    this.addCommand({ id: "open-dashboard", name: ui.openDashboard, callback: () => void this.openDashboard() });
+    this.addCommand({ id: "open-calendar", name: ui.openCalendar, callback: () => void this.openCalendar(true) });
     this.addCommand({ id: "open-daily", name: s.cmdDaily, callback: () => void this.openDaily(this.today()) });
     this.addCommand({ id: "open-monthly", name: s.cmdMonthly, callback: () => void this.openMonthly(this.today()) });
     this.addCommand({ id: "open-future", name: s.cmdFuture, callback: () => void this.openFuture(this.today()) });
     this.addCommand({ id: "open-index", name: s.cmdIndex, callback: () => void this.openIndex() });
+    this.addCommand({ id: "weekly-review", name: ui.cmdReview, callback: () => void this.openReview() });
     this.addCommand({
       id: "new-collection",
       name: s.cmdCollection,
@@ -116,26 +166,427 @@ export default class YutoriBulletJournal extends Plugin {
 
     this.addSettingTab(new SettingsTab(this.app, this));
 
-    this.app.workspace.onLayoutReady(() => {
-      if (this.settings.openDailyOnStartup) void this.openDaily(this.today());
-    });
+    // 右クリックで記号（編集画面）
+    this.registerEvent(
+      this.app.workspace.on("editor-menu", (menu, editor, info) => {
+        if (!this.isJournalFile(info.file)) return;
+        const line = editor.getLine(editor.getCursor().line);
+        if (!/^\s*[-*+] /.test(line)) return;
+        const cur = /^\s*[-*+] \[(.)\]/.exec(line)?.[1] ?? null;
+        for (const c of SIGNIFIERS) {
+          menu.addItem((it) =>
+            it
+              .setTitle(`${GLYPHS[c]}  ${this.s.signifierNames[c]}`)
+              .setChecked(cur === c)
+              .setSection("ybj")
+              .onClick(() => this.eachSelectedLine(editor, (l) => setLine(l, c))),
+          );
+        }
+      }),
+    );
+    // 記号（○ や > など）は押しても変わらないようにする。変えるのは右クリックから
+    const guard = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement) || !el.hasClass("task-list-item-checkbox")) return;
+      if (!el.closest(".bujo, .ybj-journal") && !this.settings.signifiersEverywhere) return;
+      const char = el.closest("[data-task]")?.getAttribute("data-task") ?? " ";
+      if (char === " " || char === "x" || char === "X") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === "click" && !this.hintShown) {
+        this.hintShown = true;
+        new Notice(this.ui.changeHint);
+      }
+    };
+    for (const type of ["pointerdown", "mousedown", "click"] as const) this.registerDomEvent(this.app.workspace.containerEl.ownerDocument, type, guard, { capture: true });
+    // 右クリックで記号（読み取り画面）
+    this.registerMarkdownPostProcessor((el, ctx) => this.attachReadingMenu(el, ctx));
+
+    // 記録の更新
+    this.registerEvent(this.app.vault.on("modify", (f) => void this.onFileChanged(f)));
+    this.registerEvent(this.app.vault.on("create", (f) => void this.onFileChanged(f)));
+    this.registerEvent(
+      this.app.vault.on("delete", (f) => {
+        if (this.dayCache.delete(f.path)) this.recomputeSoon();
+      }),
+    );
+    this.registerEvent(
+      this.app.vault.on("rename", (f, old) => {
+        this.dayCache.delete(old);
+        void this.onFileChanged(f);
+      }),
+    );
+    this.registerEvent(
+      this.app.workspace.on("editor-change", (editor, info) => {
+        const f = info.file;
+        if (!f) return;
+        const date = this.dailyDateOf(f.path);
+        if (!date) return;
+        this.dayCache.set(f.path, parseDay(date, editor.getValue()));
+        this.wantCelebrate = true;
+        this.recomputeSoon();
+      }),
+    );
+    this.registerEvent(this.app.workspace.on("file-open", (f) => this.onFileOpen(f)));
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.markJournalViews()));
+    this.registerEvent(this.app.workspace.on("window-open", () => this.applyBodyClass()));
+    this.registerInterval(
+      window.setInterval(() => {
+        if (this.todayKey() !== this.lastToday) this.recompute();
+      }, 60_000),
+    );
+
+    this.app.workspace.onLayoutReady(() => void this.start());
+  }
+
+  private async start() {
+    await this.scanAll();
+    if (!this.settings.calendarPlaced) {
+      this.settings.calendarPlaced = true;
+      await this.saveData(this.settings);
+      if (!this.isMobile) await this.openCalendar(false);
+    }
+    if (this.settings.startup === "daily") await this.openDaily(this.today());
+    else if (this.settings.startup === "dashboard") await this.openDashboard();
+    this.onFileOpen(this.app.workspace.getActiveFile());
+    const st = this.stats;
+    const today = this.todayKey();
+    if (st && this.settings.streakReminder && st.streak > 0 && !st.todayLogged && this.settings.lastReminder !== today) {
+      new Notice(this.ui.reminder(st.streak), 8000);
+      this.settings.lastReminder = today;
+      await this.saveData(this.settings);
+    }
   }
 
   onunload() {
-    activeDocument.body.removeClass("ybj-everywhere");
+    for (const b of this.bodies()) b.removeClass("ybj-everywhere", "ybj-clean");
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) leaf.view.containerEl.removeClass("ybj-journal");
   }
 
   async saveSettings() {
     await this.saveData(this.settings);
     this.applyBodyClass();
+    this.recompute();
+  }
+
+  /** メインの画面と、別ウィンドウに出したノートの画面すべて */
+  private bodies(): HTMLElement[] {
+    const out = new Set<HTMLElement>([this.app.workspace.containerEl.ownerDocument.body]);
+    this.app.workspace.iterateAllLeaves((leaf) => out.add(leaf.view.containerEl.ownerDocument.body));
+    return [...out];
   }
 
   applyBodyClass() {
-    activeDocument.body.toggleClass("ybj-everywhere", this.settings.signifiersEverywhere);
+    for (const b of this.bodies()) {
+      b.toggleClass("ybj-everywhere", this.settings.signifiersEverywhere);
+      b.toggleClass("ybj-clean", this.settings.hideProperties);
+    }
   }
 
   today(): Moment {
     return moment().locale(this.settings.lang);
+  }
+  todayKey(): string {
+    return moment().format("YYYY-MM-DD");
+  }
+
+  // ---------- 記録 ----------
+  dailyDateOf(path: string): string | null {
+    const root = this.root();
+    const prefix = root ? `${root}/` : "";
+    if (!path.startsWith(prefix) || !path.endsWith(".md")) return null;
+    const m = moment(path.slice(prefix.length, -3), this.settings.dailyFormat, true);
+    return m.isValid() ? m.format("YYYY-MM-DD") : null;
+  }
+
+  isJournalFile(f: TFile | null | undefined): boolean {
+    if (!f) return false;
+    if (this.settings.signifiersEverywhere) return true;
+    const root = this.root();
+    if (!root || f.path.startsWith(`${root}/`)) return true;
+    const cls = this.app.metadataCache.getFileCache(f)?.frontmatter?.cssclasses as unknown;
+    return Array.isArray(cls) ? cls.includes("bujo") : cls === "bujo";
+  }
+
+  private async scanAll() {
+    this.dayCache.clear();
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      const date = this.dailyDateOf(f.path);
+      if (date) this.dayCache.set(f.path, parseDay(date, await this.app.vault.cachedRead(f)));
+    }
+    this.recompute();
+  }
+
+  private async onFileChanged(f: TAbstractFile) {
+    if (!(f instanceof TFile)) return;
+    if (f.path.startsWith(`${this.reviewFolder()}/`)) {
+      this.recomputeSoon();
+      return;
+    }
+    const date = this.dailyDateOf(f.path);
+    if (!date) return;
+    this.dayCache.set(f.path, parseDay(date, await this.app.vault.cachedRead(f)));
+    // 開いているノートでの変化（読み取り画面でのチェックなど）は演出する。同期などの裏の変化は静かに
+    if (this.app.workspace.getActiveFile()?.path === f.path) this.wantCelebrate = true;
+    this.recomputeSoon();
+  }
+
+  private reviewCount(): number {
+    const prefix = `${this.reviewFolder()}/`;
+    return this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(prefix)).length;
+  }
+
+  recompute() {
+    const today = this.todayKey();
+    this.lastToday = today;
+    const next = computeStats([...this.dayCache.values()], today, this.settings.dailyGoal, this.reviewCount());
+    const ch = diffStats(this.stats, next);
+    this.stats = next;
+    if (this.wantCelebrate && this.settings.celebrate) this.celebrate(ch);
+    this.wantCelebrate = false;
+    this.refreshViews();
+  }
+
+  private celebrate(ch: Changes) {
+    const ui = this.ui;
+    const st = this.stats!;
+    if (ch.xpGained > 0) toast(ui.xpGain(ch.xpGained), "xp");
+    if (ch.streakUp) {
+      toast(ui.streakKept(st.streak), "big");
+      confetti(30);
+    }
+    if (ch.goalReached) {
+      toast(ui.goalReached, "big");
+      confetti(60);
+    }
+    for (const id of ch.newBadges) toast(ui.badgeEarned(ui.badgeNames[id]?.[0] ?? id), "big");
+    if (ch.levelUp) new LevelUpModal(this.app, ch.levelUp, ui.levelUpTitle(ch.levelUp), ui.levelUpBody, ui.ok).open();
+  }
+
+  refreshViews() {
+    for (const leaf of this.app.workspace.getLeavesOfType(CALENDAR_VIEW)) {
+      if (leaf.view instanceof CalendarView) leaf.view.render();
+    }
+    for (const leaf of this.app.workspace.getLeavesOfType(DASHBOARD_VIEW)) {
+      if (leaf.view instanceof DashboardView) void leaf.view.render();
+    }
+  }
+
+  /** バレットジャーナルのノートを開いている画面に印をつける（見た目を整えるため） */
+  private markJournalViews() {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const v = leaf.view;
+      if (v instanceof MarkdownView) v.containerEl.toggleClass("ybj-journal", this.isJournalFile(v.file));
+    }
+  }
+
+  private onFileOpen(f: TFile | null) {
+    this.markJournalViews();
+    this.activeDate = f ? this.dailyDateOf(f.path) : null;
+    const root = this.root();
+    const isBujo = !!f && (root ? f.path.startsWith(`${root}/`) : !!this.dailyDateOf(f.path));
+    if (isBujo && !this.wasBujo && this.settings.calendarOnOpen && !this.isMobile) void this.openCalendar(true);
+    this.wasBujo = isBujo;
+    for (const leaf of this.app.workspace.getLeavesOfType(CALENDAR_VIEW)) {
+      if (leaf.view instanceof CalendarView) {
+        if (this.activeDate) leaf.view.showMonth(moment(this.activeDate));
+        else leaf.view.render();
+      }
+    }
+  }
+
+  // ---------- 画面を開く ----------
+  async openCalendar(reveal: boolean) {
+    const ws = this.app.workspace;
+    let leaf: WorkspaceLeaf | null = ws.getLeavesOfType(CALENDAR_VIEW)[0] ?? null;
+    if (!leaf) {
+      leaf = ws.getRightLeaf(false);
+      if (!leaf) return;
+      await leaf.setViewState({ type: CALENDAR_VIEW, active: false });
+    }
+    if (reveal) await ws.revealLeaf(leaf);
+  }
+
+  async openDashboard() {
+    const ws = this.app.workspace;
+    const existing = ws.getLeavesOfType(DASHBOARD_VIEW)[0];
+    if (existing) {
+      await ws.revealLeaf(existing);
+      return;
+    }
+    const leaf = ws.getLeaf("tab");
+    await leaf.setViewState({ type: DASHBOARD_VIEW, active: true });
+    await ws.revealLeaf(leaf);
+  }
+
+  async openPath(path: string) {
+    const f = this.app.vault.getFileByPath(path);
+    if (f) await this.open(f);
+  }
+
+  // ---------- 画面のための数字 ----------
+  monthTitle(m: Moment) {
+    return m.clone().locale(this.settings.lang).format(this.settings.lang === "ja" ? "YYYY年M月" : "MMMM YYYY");
+  }
+
+  dayLabel(day: Moment, ds: DayStat | undefined) {
+    const d = day.clone().locale(this.settings.lang).format(this.settings.lang === "ja" ? "M/D（ddd）" : "ddd, MMM D");
+    if (!ds || !ds.total) return d;
+    const xp = dayXp(ds, this.settings.dailyGoal);
+    return this.settings.lang === "ja" ? `${d}  完了 ${ds.done}・残り ${ds.open}・${xp} XP` : `${d}  ${ds.done} done · ${ds.open} open · ${xp} XP`;
+  }
+
+  monthStat(m: Moment) {
+    const prefix = m.format("YYYY-MM");
+    const sum = { done: 0, open: 0, migrated: 0 };
+    for (const d of this.stats?.days.values() ?? []) {
+      if (!d.date.startsWith(prefix)) continue;
+      sum.done += d.done;
+      sum.open += d.open;
+      sum.migrated += d.migrated;
+    }
+    return sum;
+  }
+
+  /** 過去の日に残っている未完了タスクの数（移行の候補） */
+  pendingOpenTasks(): number {
+    const today = this.todayKey();
+    const from = moment().subtract(this.settings.lookbackDays, "days").format("YYYY-MM-DD");
+    let n = 0;
+    for (const d of this.stats?.days.values() ?? []) if (d.date < today && d.date >= from) n += d.open;
+    return n;
+  }
+
+  async todayItems(): Promise<{ items: Item[]; path: string }> {
+    const path = this.dailyPath(this.today());
+    const f = this.app.vault.getFileByPath(path);
+    if (!f) return { items: [], path };
+    return { items: listItems(await this.app.vault.cachedRead(f)), path };
+  }
+
+  async setItem(path: string, line: number, char: string) {
+    const f = this.app.vault.getFileByPath(path);
+    if (!f) return;
+    const date = this.dailyDateOf(path);
+    const content = await this.app.vault.process(f, (c) => setLineAt(c, line, char));
+    if (date) {
+      this.dayCache.set(path, parseDay(date, content));
+      this.wantCelebrate = true;
+      this.recompute();
+    }
+  }
+
+  async addTodayItem(text: string, char: string) {
+    const d = this.today();
+    const { file } = await this.ensureNote(this.dailyPath(d), "daily", d);
+    const content = await this.app.vault.process(file, (c) => appendItems(c, [`- [${char}] ${text}`]));
+    this.dayCache.set(file.path, parseDay(this.todayKey(), content));
+    this.wantCelebrate = true;
+    this.recompute();
+  }
+
+  /** これからの予定：フューチャーログの今月・来月、マンスリーログのカレンダー、先の日付のデイリーログ */
+  async upcoming(): Promise<{ when: string; text: string; path: string; sort: string }[]> {
+    const out: { when: string; text: string; path: string; sort: string }[] = [];
+    const now = this.today();
+    const today = this.todayKey();
+    const ja = this.settings.lang === "ja";
+    for (const offset of [0, 1]) {
+      const m = now.clone().startOf("month").add(offset, "month");
+      const fut = this.app.vault.getFileByPath(this.futurePath(m));
+      if (fut) {
+        for (const text of monthSection(await this.app.vault.cachedRead(fut), this.s.monthName(m.month() + 1))) {
+          out.push({ when: this.s.monthName(m.month() + 1), text, path: fut.path, sort: `${m.format("YYYY-MM")}-99` });
+        }
+      }
+      const mon = this.app.vault.getFileByPath(this.monthlyPath(m));
+      if (mon) {
+        for (const l of (await this.app.vault.cachedRead(mon)).split("\n")) {
+          const r = /^- (\d{1,2}) \S+ (.+)$/.exec(l);
+          if (!r || !r[2].trim()) continue;
+          const day = m.clone().date(Number(r[1]));
+          const key = day.format("YYYY-MM-DD");
+          if (key < today) continue;
+          out.push({ when: day.locale(this.settings.lang).format(ja ? "M/D（ddd）" : "MMM D"), text: r[2].trim(), path: mon.path, sort: key });
+        }
+      }
+    }
+    for (const [path, d] of this.dayCache) {
+      if (d.date <= today || d.date > now.clone().add(45, "days").format("YYYY-MM-DD")) continue;
+      const f = this.app.vault.getFileByPath(path);
+      if (!f) continue;
+      const day = moment(d.date).locale(this.settings.lang);
+      for (const it of listItems(await this.app.vault.cachedRead(f))) {
+        if (it.char === "x" || it.char === "-") continue;
+        out.push({ when: day.format(ja ? "M/D（ddd）" : "MMM D"), text: it.text, path, sort: d.date });
+      }
+    }
+    return out.sort((a, b) => a.sort.localeCompare(b.sort));
+  }
+
+  // ---------- 週のふり返り ----------
+  reviewFolder() {
+    return this.join(this.ui.reviewFolder);
+  }
+  private weekKey() {
+    return moment().format("GGGG-[W]WW");
+  }
+  private reviewPath() {
+    return normalizePath(`${this.reviewFolder()}/${this.weekKey()}.md`);
+  }
+  reviewDue(): boolean {
+    const dow = moment().isoWeekday();
+    return dow >= 5 && !this.app.vault.getFileByPath(this.reviewPath());
+  }
+  weekNumbers(): [number, number, number] {
+    const start = moment().startOf("isoWeek").format("YYYY-MM-DD");
+    const today = this.todayKey();
+    let done = 0;
+    let days = 0;
+    let xp = 0;
+    for (const d of this.stats?.days.values() ?? []) {
+      if (d.date < start || d.date > today) continue;
+      done += d.done;
+      if (d.total) days++;
+      xp += dayXp(d, this.settings.dailyGoal);
+    }
+    return [done, days, xp];
+  }
+  async openReview() {
+    const existing = this.app.vault.getFileByPath(this.reviewPath());
+    if (existing) {
+      await this.open(existing);
+      return;
+    }
+    const ui = this.ui;
+    const week = this.weekKey();
+    const summary = ui.reviewStats(...this.weekNumbers());
+    new ReviewModal(this.app, ui, week, summary, async (a) => {
+      const path = this.reviewPath();
+      await this.ensureFolder(path);
+      const f = await this.app.vault.create(path, reviewNote(ui, week, summary, a));
+      new Notice(ui.reviewSaved);
+      this.wantCelebrate = true;
+      this.recompute();
+      await this.open(f);
+    }).open();
+  }
+
+  // ---------- 読み取り画面の右クリック ----------
+  private attachReadingMenu(el: HTMLElement, ctx: MarkdownPostProcessorContext) {
+    const f = this.app.vault.getFileByPath(ctx.sourcePath);
+    if (!this.isJournalFile(f)) return;
+    el.querySelectorAll<HTMLElement>("li.task-list-item").forEach((li) => {
+      li.addEventListener("contextmenu", (e) => {
+        const info = ctx.getSectionInfo(el);
+        const rel = Number(li.getAttr("data-line"));
+        if (!info || Number.isNaN(rel) || !f) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const line = info.lineStart + rel;
+        signifierMenu(this, e, (c) => void this.setItem(f.path, line, c).then(() => undefined));
+      });
+    });
   }
 
   // ---------- パス ----------
@@ -208,13 +659,17 @@ export default class YutoriBulletJournal extends Plugin {
     return { file, created: true };
   }
 
-  private async open(file: TFile) {
-    await this.app.workspace.getLeaf(false).openFile(file);
+  private async open(file: TFile, newTab = false) {
+    const ws = this.app.workspace;
+    // ダッシュボードの上には開かない
+    const cur = ws.getMostRecentLeaf();
+    const leaf = newTab || !cur || cur.view.getViewType() === DASHBOARD_VIEW || cur.view.getViewType() === CALENDAR_VIEW ? ws.getLeaf("tab") : ws.getLeaf(false);
+    await leaf.openFile(file);
   }
 
-  async openDaily(d: Moment) {
+  async openDaily(d: Moment, newTab = false) {
     const { file } = await this.ensureNote(this.dailyPath(d), "daily", d);
-    await this.open(file);
+    await this.open(file, newTab);
   }
 
   async openMonthly(d: Moment) {
@@ -570,8 +1025,44 @@ class SettingsTab extends PluginSettingTab {
       .setDesc(ja ? "オフのときは、このプラグインで作ったノートだけに記号を表示します" : "When off, signifiers are shown only in notes made by this plugin")
       .addToggle((t) => t.setValue(st.signifiersEverywhere).onChange(async (v) => { st.signifiersEverywhere = v; await p.saveSettings(); }));
     new Setting(containerEl)
-      .setName(ja ? "起動したら今日のデイリーログを開く" : "Open today's daily log on startup")
-      .addToggle((t) => t.setValue(st.openDailyOnStartup).onChange(async (v) => { st.openDailyOnStartup = v; await p.saveSettings(); }));
+      .setName(ja ? "起動したときに開く画面" : "Open on startup")
+      .addDropdown((d) =>
+        d
+          .addOption("none", ja ? "なにもしない" : "Nothing")
+          .addOption("dashboard", ja ? "ダッシュボード" : "Dashboard")
+          .addOption("daily", ja ? "今日のデイリーログ" : "Today's daily log")
+          .setValue(st.startup)
+          .onChange(async (v) => { st.startup = v as Settings["startup"]; await p.saveSettings(); }),
+      );
+    new Setting(containerEl)
+      .setName(ja ? "ノートをすっきり見せる" : "Clean note view")
+      .setDesc(ja ? "バレットジャーナルのノートでは、プロパティと上の大きなファイル名を隠します" : "Hide properties and the inline title in bullet journal notes")
+      .addToggle((t) => t.setValue(st.hideProperties).onChange(async (v) => { st.hideProperties = v; await p.saveSettings(); }));
+    new Setting(containerEl)
+      .setName(ja ? "ノートを開いたら右にカレンダーを出す" : "Show the calendar when a journal note opens")
+      .setDesc(ja ? "パソコンだけ。スマホでは、ダッシュボードか右のメニューから開けます" : "Desktop only")
+      .addToggle((t) => t.setValue(st.calendarOnOpen).onChange(async (v) => { st.calendarOnOpen = v; await p.saveSettings(); }));
+
+    new Setting(containerEl).setName(ja ? "続けるしくみ" : "Motivation").setHeading();
+    new Setting(containerEl)
+      .setName(ja ? "1日の目標（完了するタスクの数）" : "Daily goal (tasks to complete)")
+      .setDesc(ja ? "達成すると +20 XP。カレンダーの色の濃さもこの数で決まります" : "Reaching it gives +20 XP and sets the calendar colors")
+      .addSlider((sl) => sl.setLimits(1, 10, 1).setValue(st.dailyGoal).onChange(async (v) => { st.dailyGoal = v; await p.saveSettings(); }));
+    new Setting(containerEl)
+      .setName(ja ? "達成したときの演出" : "Celebrations")
+      .setDesc(ja ? "経験値の表示・紙吹雪・レベルアップの画面" : "XP toasts, confetti and level-up screens")
+      .addToggle((t) => t.setValue(st.celebrate).onChange(async (v) => { st.celebrate = v; await p.saveSettings(); }));
+    new Setting(containerEl)
+      .setName(ja ? "連続記録のお知らせ" : "Streak reminder")
+      .setDesc(ja ? "Obsidian を開いたとき、今日まだ書いていなければ1日1回お知らせします" : "Once a day when you open Obsidian, if you haven't logged yet")
+      .addToggle((t) => t.setValue(st.streakReminder).onChange(async (v) => { st.streakReminder = v; await p.saveSettings(); }));
+    new Setting(containerEl)
+      .setName(ja ? "経験値のしくみ" : "How XP works")
+      .setDesc(
+        ja
+          ? "タスク完了 +10 ／ 移行 +2 ／ 取り消し +1 ／ その日に1行でも書く +5 ／ 目標達成 +20。すべてノートの中身から数えるので、どの端末でも同じ数字になります"
+          : "Done +10 / migrated +2 / cancelled +1 / logged a day +5 / daily goal +20. Counted from your notes, so every device shows the same numbers",
+      );
 
     new Setting(containerEl).setName(ja ? "テンプレート" : "Templates").setHeading();
     new Setting(containerEl)

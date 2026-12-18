@@ -176,3 +176,21 @@ export function mergeIndex(existing: string, block: string): string {
   if (a >= 0 && b > a) return existing.slice(0, a) + block + existing.slice(b + INDEX_END.length);
   return `${existing.replace(/\s*$/, "")}\n\n${block}\n`;
 }
+
+/** ノートの最後に項目を足す。中身の無い `- [ ]` は片づける */
+export function appendItems(content: string, items: string[]): string {
+  if (!items.length) return content;
+  const lines = content.split("\n").filter((l) => !/^\s*[-*+] \[ \]\s*$/.test(l));
+  while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+  const last = lines[lines.length - 1] ?? "";
+  const gap = /^\s*[-*+] /.test(last) ? [] : [""];
+  return [...lines, ...gap, ...items, ""].join("\n");
+}
+
+/** 指定した行の記号を変える（リストの行でなければそのまま） */
+export function setLineAt(content: string, line: number, char: string): string {
+  const lines = content.split("\n");
+  if (line < 0 || line >= lines.length) return content;
+  lines[line] = setLine(lines[line], char);
+  return lines.join("\n");
+}

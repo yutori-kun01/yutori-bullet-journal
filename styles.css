@@ -1,8 +1,21 @@
 /* Yutori Bullet Journal
-   記号（チェックボックスの中の文字）を、紙のバレットジャーナルの記号で表示する。
+   ・タスク（[ ] と [x]）は普通のチェックボックス。押せば完了
+   ・それ以外の記号（> < - o n * !）は、紙と同じ記号で表示する
    対象：このプラグインで作ったノート（cssclasses: bujo）／設定でオンにしたときは全ノート */
 
-:is(.bujo, .ybj-everywhere) :is(li[data-task] > input, .HyperMD-task-line[data-task] input).task-list-item-checkbox {
+body {
+  --ybj-accent: var(--interactive-accent);
+  --ybj-fire: #ff8a3d;
+  --ybj-gold: #f4b400;
+  --ybj-heat-1: color-mix(in srgb, var(--interactive-accent) 28%, var(--background-secondary));
+  --ybj-heat-2: color-mix(in srgb, var(--interactive-accent) 50%, var(--background-secondary));
+  --ybj-heat-3: color-mix(in srgb, var(--interactive-accent) 75%, var(--background-secondary));
+  --ybj-heat-4: var(--interactive-accent);
+  --ybj-radius: 14px;
+}
+
+/* ---------- ノートの中の記号 ---------- */
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li:is([data-task=">"], [data-task="<"], [data-task="-"], [data-task="o"], [data-task="n"], [data-task="*"], [data-task="!"]) > input, .HyperMD-task-line:is([data-task=">"], [data-task="<"], [data-task="-"], [data-task="o"], [data-task="n"], [data-task="*"], [data-task="!"]) input).task-list-item-checkbox {
   --ybj-glyph: "•";
   appearance: none;
   -webkit-appearance: none;
@@ -19,8 +32,7 @@
   vertical-align: middle;
   cursor: pointer;
 }
-
-:is(.bujo, .ybj-everywhere) :is(li[data-task] > input, .HyperMD-task-line[data-task] input).task-list-item-checkbox::after {
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li:is([data-task=">"], [data-task="<"], [data-task="-"], [data-task="o"], [data-task="n"], [data-task="*"], [data-task="!"]) > input, .HyperMD-task-line:is([data-task=">"], [data-task="<"], [data-task="-"], [data-task="o"], [data-task="n"], [data-task="*"], [data-task="!"]) input).task-list-item-checkbox::after {
   content: var(--ybj-glyph);
   position: static;
   -webkit-mask-image: none;
@@ -29,81 +41,511 @@
   width: auto;
   height: auto;
   transform: none;
-  color: var(--text-normal);
+  color: var(--text-muted);
   font-weight: 700;
   font-size: 1.05em;
   line-height: 1;
 }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task=">"] > input, .HyperMD-task-line[data-task=">"] input).task-list-item-checkbox { --ybj-glyph: ">"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="<"] > input, .HyperMD-task-line[data-task="<"] input).task-list-item-checkbox { --ybj-glyph: "<"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="-"] > input, .HyperMD-task-line[data-task="-"] input).task-list-item-checkbox { --ybj-glyph: "—"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="o"] > input, .HyperMD-task-line[data-task="o"] input).task-list-item-checkbox { --ybj-glyph: "○"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="n"] > input, .HyperMD-task-line[data-task="n"] input).task-list-item-checkbox { --ybj-glyph: "–"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="*"] > input, .HyperMD-task-line[data-task="*"] input).task-list-item-checkbox { --ybj-glyph: "★"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="!"] > input, .HyperMD-task-line[data-task="!"] input).task-list-item-checkbox { --ybj-glyph: "!"; }
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="*"] > input, .HyperMD-task-line[data-task="*"] input, li[data-task="!"] > input, .HyperMD-task-line[data-task="!"] input).task-list-item-checkbox::after {
+  color: var(--ybj-gold);
+}
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="o"] > input, .HyperMD-task-line[data-task="o"] input).task-list-item-checkbox::after {
+  color: var(--ybj-accent);
+}
 
-/* 記号ごとの形 */
-:is(.bujo, .ybj-everywhere) :is(li[data-task="x"] > input, .HyperMD-task-line[data-task="x"] input).task-list-item-checkbox { --ybj-glyph: "×"; }
-:is(.bujo, .ybj-everywhere) :is(li[data-task=">"] > input, .HyperMD-task-line[data-task=">"] input).task-list-item-checkbox { --ybj-glyph: ">"; }
-:is(.bujo, .ybj-everywhere) :is(li[data-task="<"] > input, .HyperMD-task-line[data-task="<"] input).task-list-item-checkbox { --ybj-glyph: "<"; }
-:is(.bujo, .ybj-everywhere) :is(li[data-task="o"] > input, .HyperMD-task-line[data-task="o"] input).task-list-item-checkbox { --ybj-glyph: "○"; }
-:is(.bujo, .ybj-everywhere) :is(li[data-task="n"] > input, .HyperMD-task-line[data-task="n"] input).task-list-item-checkbox { --ybj-glyph: "–"; }
-:is(.bujo, .ybj-everywhere) :is(li[data-task="*"] > input, .HyperMD-task-line[data-task="*"] input).task-list-item-checkbox { --ybj-glyph: "*"; }
-:is(.bujo, .ybj-everywhere) :is(li[data-task="!"] > input, .HyperMD-task-line[data-task="!"] input).task-list-item-checkbox { --ybj-glyph: "!"; }
-
-/* 文字の見た目。Obsidian は既定で、チェックされた行すべてに取り消し線を引くので、記号ごとに戻す */
-:is(.bujo, .ybj-everywhere) :is(li[data-task="x"], li[data-task=">"], li[data-task="<"], .HyperMD-task-line[data-task="x"], .HyperMD-task-line[data-task=">"], .HyperMD-task-line[data-task="<"]) {
+/* 文字の見た目（Obsidian は既定でチェックされた行すべてに取り消し線を引くので、記号ごとに戻す） */
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task=">"], li[data-task="<"], .HyperMD-task-line[data-task=">"], .HyperMD-task-line[data-task="<"]) {
   --checklist-done-decoration: none;
   --checklist-done-color: var(--text-muted);
   text-decoration: none;
   color: var(--text-muted);
 }
-
-:is(.bujo, .ybj-everywhere) :is(li[data-task="o"], li[data-task="n"], li[data-task="*"], li[data-task="!"], .HyperMD-task-line[data-task="o"], .HyperMD-task-line[data-task="n"], .HyperMD-task-line[data-task="*"], .HyperMD-task-line[data-task="!"]) {
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="o"], li[data-task="n"], li[data-task="*"], li[data-task="!"], .HyperMD-task-line[data-task="o"], .HyperMD-task-line[data-task="n"], .HyperMD-task-line[data-task="*"], .HyperMD-task-line[data-task="!"]) {
   --checklist-done-decoration: none;
   --checklist-done-color: var(--text-normal);
   text-decoration: none;
   color: var(--text-normal);
 }
-
-:is(.bujo, .ybj-everywhere) :is(li[data-task="-"], .HyperMD-task-line[data-task="-"]) {
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="-"], .HyperMD-task-line[data-task="-"]) {
   --checklist-done-decoration: line-through;
   --checklist-done-color: var(--text-faint);
   text-decoration: line-through;
   color: var(--text-faint);
 }
-
-:is(.bujo, .ybj-everywhere) :is(li[data-task="*"], .HyperMD-task-line[data-task="*"]) {
+:is(.bujo, .ybj-journal, .ybj-everywhere) :is(li[data-task="*"], .HyperMD-task-line[data-task="*"]) {
   font-weight: 600;
 }
-:is(.bujo, .ybj-everywhere) :is(li[data-task="*"] > input, .HyperMD-task-line[data-task="*"] input).task-list-item-checkbox::after,
-:is(.bujo, .ybj-everywhere) :is(li[data-task="!"] > input, .HyperMD-task-line[data-task="!"] input).task-list-item-checkbox::after {
+
+/* すっきり表示：プロパティと上の大きなファイル名を隠す */
+.ybj-clean :is(.bujo, .ybj-journal) {
+  --metadata-display-editing: none;
+  --metadata-display-reading: none;
+}
+body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
+  display: none;
+}
+
+/* ---------- カレンダー（右サイドバー） ---------- */
+.ybj-cal {
+  padding: 12px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ybj-cal button {
+  box-shadow: none;
+}
+.ybj-cal-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ybj-cal-title {
+  flex: 1;
+  background: none;
+  font-weight: 700;
+  font-size: 1.05em;
+  padding: 4px 6px;
+}
+.ybj-cal-title:hover {
   color: var(--text-accent);
 }
-
-/* 移行の画面 */
-.ybj-migrate-list {
-  max-height: 50vh;
-  overflow-y: auto;
-  margin: 0.5em 0;
+.ybj-cal-nav {
+  padding: 4px;
 }
-.ybj-migrate-source {
-  font-size: var(--font-ui-small);
+.ybj-cal-today {
+  font-size: var(--font-ui-smaller);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.ybj-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.ybj-cal-wd {
+  text-align: center;
+  font-size: var(--font-ui-smaller);
   color: var(--text-muted);
-  margin: 0.8em 0 0.2em;
+  padding-bottom: 2px;
 }
-.ybj-migrate-row {
+.ybj-cal-wd.is-sun { color: #e5534b; }
+.ybj-cal-wd.is-sat { color: #4a8fe2; }
+.ybj-cal .ybj-cal-day {
+  position: relative;
+  aspect-ratio: 1;
+  height: auto;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--background-secondary);
   display: flex;
-  gap: 0.6em;
   align-items: center;
-  padding: 0.35em 0.2em;
+  justify-content: center;
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.12s ease;
+}
+.ybj-cal-day:hover {
+  transform: scale(1.08);
+}
+.ybj-cal-day.is-future { opacity: 0.75; }
+.ybj-cal-day.is-today { outline: 2px solid var(--ybj-accent); outline-offset: 1px; font-weight: 700; }
+.ybj-cal-day.is-active { box-shadow: 0 0 0 2px var(--text-normal) inset; }
+.ybj-cal-dot {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ybj-gold);
+}
+.ybj-cal .ybj-cal-day.ybj-heat-1 { background: var(--ybj-heat-1); }
+.ybj-cal .ybj-cal-day.ybj-heat-2 { background: var(--ybj-heat-2); }
+.ybj-cal .ybj-cal-day.ybj-heat-3 { background: var(--ybj-heat-3); color: var(--text-on-accent); }
+.ybj-cal .ybj-cal-day.ybj-heat-4 { background: var(--ybj-heat-4); color: var(--text-on-accent); }
+.ybj-cal-summary {
+  background: var(--background-secondary);
+  border-radius: var(--ybj-radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ybj-cal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ybj-cal-sub {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.ybj-cal-open {
+  width: 100%;
+}
+.ybj-chip {
+  font-size: var(--font-ui-smaller);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  white-space: nowrap;
+}
+.ybj-chip-streak { filter: grayscale(1); }
+.ybj-chip-streak.is-lit { filter: none; background: color-mix(in srgb, var(--ybj-fire) 22%, transparent); }
+
+/* 進み具合の棒と輪 */
+.ybj-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--background-modifier-border);
+  overflow: hidden;
+}
+.ybj-bar-fill {
+  height: 100%;
+  width: var(--ybj-value);
+  border-radius: inherit;
+  background: var(--ybj-accent);
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ybj-bar-xp .ybj-bar-fill { background: linear-gradient(90deg, var(--ybj-gold), var(--ybj-fire)); }
+.ybj-ring {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+.ybj-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ybj-ring circle {
+  fill: none;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+.ybj-ring-track { stroke: var(--background-modifier-border); }
+.ybj-ring-value { stroke: var(--ybj-accent); transition: stroke-dasharray 0.6s ease; }
+.ybj-ring-value.is-full { stroke: var(--ybj-gold); }
+.ybj-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ybj-ring-label { font-weight: 800; font-size: 1.1em; font-variant-numeric: tabular-nums; }
+
+/* ---------- ダッシュボード ---------- */
+.workspace-leaf-content[data-type="ybj-dashboard"] .view-content {
+  padding: 0;
+}
+.ybj-dash-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ybj-dash button { box-shadow: none; }
+.ybj-dash-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ybj-dash-greet { color: var(--text-muted); font-size: var(--font-ui-small); }
+.ybj-dash-date { font-size: 1.9em; font-weight: 800; letter-spacing: 0.01em; }
+.ybj-dash-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.ybj-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: var(--font-ui-small);
+  background: var(--background-secondary);
+}
+.ybj-pill svg { width: 15px; height: 15px; }
+.ybj-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.ybj-card {
+  background: var(--background-secondary);
+  border-radius: var(--ybj-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-height: 150px;
+  justify-content: center;
+}
+.ybj-card-icon { font-size: 1.6em; line-height: 1; }
+.ybj-card-big { font-size: 2.2em; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ybj-card-label { font-weight: 600; font-size: var(--font-ui-small); }
+.ybj-card-sub { color: var(--text-muted); font-size: var(--font-ui-smaller); display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.ybj-card-level .ybj-bar { width: 100%; margin-top: 4px; }
+.ybj-card-streak .ybj-card-icon { filter: grayscale(1); opacity: 0.6; }
+.ybj-card-streak.is-lit { background: linear-gradient(160deg, color-mix(in srgb, var(--ybj-fire) 20%, var(--background-secondary)), var(--background-secondary)); }
+.ybj-card-streak.is-lit .ybj-card-icon { filter: none; opacity: 1; animation: ybj-flicker 2.4s ease-in-out infinite; }
+.ybj-freeze { filter: grayscale(1); opacity: 0.35; }
+.ybj-freeze.is-on { filter: none; opacity: 1; }
+
+.ybj-cols {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 12px;
+  align-items: start;
+}
+.ybj-side { display: flex; flex-direction: column; gap: 12px; }
+.ybj-panel {
+  background: var(--background-secondary);
+  border-radius: var(--ybj-radius);
+  padding: 16px;
+}
+.ybj-panel-head { display: flex; justify-content: space-between; align-items: center; }
+.ybj-panel-title { font-weight: 700; margin-bottom: 10px; }
+.ybj-panel-head .ybj-panel-title { margin-bottom: 0; }
+.ybj-empty { color: var(--text-faint); font-size: var(--font-ui-small); padding: 6px 0; }
+.ybj-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ybj-accent) 12%, transparent);
+  font-size: var(--font-ui-small);
+}
+.ybj-items { display: flex; flex-direction: column; margin-top: 8px; }
+.ybj-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ybj-item:last-child { border-bottom: none; }
+.ybj-item input { margin: 0; flex: none; }
+.ybj-item-glyph {
+  width: 18px;
+  text-align: center;
+  flex: none;
+  font-weight: 700;
+  color: var(--text-muted);
   cursor: pointer;
 }
-.ybj-migrate-row input {
-  flex: none;
+.ybj-item[data-task="o"] .ybj-item-glyph { color: var(--ybj-accent); }
+.ybj-item[data-task="*"] .ybj-item-glyph,
+.ybj-item[data-task="!"] .ybj-item-glyph { color: var(--ybj-gold); }
+.ybj-item-text { flex: 1; min-width: 0; }
+.ybj-item-text p { margin: 0; }
+.ybj-item:is([data-task="x"], [data-task="X"]) .ybj-item-text { color: var(--text-muted); text-decoration: line-through; }
+.ybj-item[data-task="-"] .ybj-item-text { color: var(--text-faint); text-decoration: line-through; }
+.ybj-item:is([data-task=">"], [data-task="<"]) .ybj-item-text { color: var(--text-muted); }
+.ybj-add { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ybj-add-kinds { display: flex; gap: 4px; }
+.ybj-kind {
+  font-size: var(--font-ui-smaller);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+}
+.ybj-kind.is-on { background: var(--ybj-accent); color: var(--text-on-accent); border-color: transparent; }
+.ybj-add-input { width: 100%; border-radius: 10px; padding: 10px 12px; height: auto; }
+.ybj-upcoming { display: flex; flex-direction: column; }
+.ybj-up-row {
+  display: flex;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: var(--font-ui-small);
+}
+.ybj-up-row:hover { background: var(--background-modifier-hover); }
+.ybj-up-when { color: var(--text-accent); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 5.5em; }
+.ybj-review-card { background: linear-gradient(160deg, color-mix(in srgb, var(--ybj-accent) 16%, var(--background-secondary)), var(--background-secondary)); }
+.ybj-review-card .ybj-card-sub { justify-content: flex-start; margin-bottom: 10px; text-align: start; }
+
+.ybj-heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
+.ybj-heatmap {
+  display: grid;
+  grid-template-columns: repeat(var(--ybj-weeks), 14px);
+  grid-template-rows: repeat(7, 14px);
+  gap: 3px;
+  width: max-content;
+}
+.ybj-hm {
+  grid-column: var(--ybj-col);
+  grid-row: var(--ybj-row);
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--background-modifier-border);
+  cursor: pointer;
+}
+.ybj-hm.ybj-heat-x { background: transparent; outline: 1px dashed var(--background-modifier-border); outline-offset: -1px; }
+.ybj-hm.ybj-heat-1 { background: var(--ybj-heat-1); }
+.ybj-hm.ybj-heat-2 { background: var(--ybj-heat-2); }
+.ybj-hm.ybj-heat-3 { background: var(--ybj-heat-3); }
+.ybj-hm.ybj-heat-4 { background: var(--ybj-heat-4); }
+.ybj-hm.is-today { outline: 2px solid var(--text-normal); outline-offset: 0; }
+.ybj-heatmap-legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.ybj-heat-scale { display: flex; gap: 3px; }
+.ybj-heat-scale .ybj-hm { cursor: default; }
+
+.ybj-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.ybj-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: var(--background-primary);
+  opacity: 0.45;
+  filter: grayscale(1);
+  text-align: center;
+}
+.ybj-badge.is-earned { opacity: 1; filter: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ybj-gold) 50%, transparent) inset; }
+.ybj-badge-icon { font-size: 1.6em; line-height: 1.1; }
+.ybj-badge-name { font-size: var(--font-ui-smaller); line-height: 1.3; }
+.ybj-foot { text-align: center; color: var(--text-faint); font-size: var(--font-ui-smaller); }
+
+/* スマホ・細い画面 */
+@media (max-width: 760px) {
+  .ybj-cards { grid-template-columns: repeat(2, 1fr); }
+  .ybj-cols { grid-template-columns: 1fr; }
+}
+.is-mobile .ybj-dash-page { padding: 16px 12px 32px; }
+.is-mobile .ybj-dash-date { font-size: 1.5em; }
+.is-mobile .ybj-cards { grid-template-columns: repeat(2, 1fr); }
+.is-mobile .ybj-cols { grid-template-columns: 1fr; }
+.is-mobile .ybj-card { min-height: 130px; padding: 12px; }
+.is-mobile .ybj-item { padding: 10px 4px; }
+
+/* ---------- 演出 ---------- */
+.ybj-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: var(--layer-notice);
+  pointer-events: none;
+}
+.ybj-toast {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--background-primary);
+  box-shadow: var(--shadow-l);
+  border: 1px solid var(--background-modifier-border);
+  font-weight: 700;
+  animation: ybj-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.ybj-toast-xp { color: var(--ybj-gold); font-size: 1.15em; }
+.ybj-toast-big { font-size: 1.05em; padding: 10px 20px; }
+.ybj-toast.is-leaving { animation: ybj-leave 0.4s ease both; }
+.ybj-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: var(--layer-notice);
+}
+.ybj-confetti-piece {
+  position: absolute;
+  top: -12px;
+  left: var(--ybj-x);
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--ybj-color);
+  animation: ybj-fall var(--ybj-dur) cubic-bezier(0.3, 0.6, 0.6, 1) var(--ybj-delay) both;
+}
+.ybj-levelup .modal-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 12px 8px 4px;
+}
+.ybj-levelup-badge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6em;
+  font-weight: 900;
+  color: #fff;
+  background: radial-gradient(circle at 30% 30%, #ffd54f, var(--ybj-fire));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ybj-fire) 45%, transparent);
+  animation: ybj-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.ybj-levelup h2 { margin: 8px 0 0; }
+.ybj-levelup p { color: var(--text-muted); margin: 0 0 8px; }
+
+@keyframes ybj-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ybj-leave { to { transform: translateY(10px); opacity: 0; } }
+@keyframes ybj-fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--ybj-drift), 105vh) rotate(var(--ybj-rot)); opacity: 0.9; }
+}
+@keyframes ybj-flicker { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ybj-confetti { display: none; }
+  .ybj-toast, .ybj-levelup-badge, .ybj-card-streak.is-lit .ybj-card-icon { animation: none; }
 }
 
-/* 記号を選ぶ画面 */
-.ybj-suggest-glyph {
-  display: inline-block;
-  width: 1.4em;
-  text-align: center;
-  font-weight: 700;
+/* ---------- 週のふり返り ---------- */
+.ybj-review-summary {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  margin-bottom: 12px;
 }
-.ybj-suggest-code {
-  color: var(--text-faint);
-  font-family: var(--font-monospace);
-}
+.ybj-review-label { font-weight: 600; margin: 10px 0 4px; }
+.ybj-review-input { width: 100%; resize: vertical; }
+
+/* ---------- 移行の画面 ---------- */
+.ybj-migrate-list { max-height: 50vh; overflow-y: auto; margin: 0.5em 0; }
+.ybj-migrate-source { font-size: var(--font-ui-small); color: var(--text-muted); margin: 0.8em 0 0.2em; }
+.ybj-migrate-row { display: flex; gap: 0.6em; align-items: center; padding: 0.35em 0.2em; cursor: pointer; }
+.ybj-migrate-row input { flex: none; }
+
+/* ---------- 記号を選ぶ画面 ---------- */
+.ybj-suggest-glyph { display: inline-block; width: 1.4em; text-align: center; font-weight: 700; }
+.ybj-suggest-code { color: var(--text-faint); font-family: var(--font-monospace); }

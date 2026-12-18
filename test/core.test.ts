@@ -80,3 +80,10 @@ test("テンプレートの空のタスクは行末に空白がある（Obsidian
     for (const t of [s.dailyTemplate, s.monthlyTemplate]) assert.match(t, /^- \[ \] $/m);
   }
 });
+
+test("ノートの最後に項目を足す・行の記号を変える", async () => {
+  const { appendItems, setLineAt } = await import("../src/core");
+  assert.equal(appendItems("# 見出し\nリンク\n\n- [ ] \n", ["- [ ] a"]), "# 見出し\nリンク\n\n- [ ] a\n");
+  assert.equal(appendItems("# h\n- [x] b\n", ["- [o] c"]), "# h\n- [x] b\n- [o] c\n");
+  assert.equal(setLineAt("a\n- [ ] b\n", 1, "x"), "a\n- [x] b\n");
+});
