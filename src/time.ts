@@ -3,7 +3,7 @@
 import { moment as obsidianMoment } from "obsidian";
 
 type Step = "day" | "days" | "month" | "months";
-type Span = "day" | "week" | "isoWeek" | "month";
+type Span = "day" | "week" | "isoWeek" | "month" | "year";
 
 export interface Moment {
   clone(): Moment;

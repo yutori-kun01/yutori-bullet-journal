@@ -39,6 +39,7 @@ import {
 } from "./core";
 import { Lang, STRINGS, Strings } from "./i18n";
 import { UI, UiStrings } from "./ui-strings";
+import { NoteInfo, analyze, noteInfo, decorateReading, ensureHero, journalEditorExtension } from "./notes";
 import { DayStat, Item, Stats, computeStats, dayXp, diffStats, Changes, listItems, monthSection, parseDay } from "./stats";
 import { CALENDAR_VIEW, CalendarView, DASHBOARD_VIEW, DashboardView, GLYPHS as MENU_GLYPHS, signifierMenu } from "./views";
 import { LevelUpModal, confetti, toast } from "./celebrate";
@@ -62,6 +63,7 @@ interface Settings {
   streakReminder: boolean;
   calendarPlaced: boolean;
   lastReminder: string;
+  noteHeader: boolean;
 }
 
 function defaultsFor(lang: Lang): Settings {
@@ -82,6 +84,7 @@ function defaultsFor(lang: Lang): Settings {
     streakReminder: true,
     calendarPlaced: false,
     lastReminder: "",
+    noteHeader: true,
   };
 }
 
@@ -115,6 +118,10 @@ export default class YutoriBulletJournal extends Plugin {
   private hintShown = false;
   private lastPointer: { x: number; y: number; t: number } | null = null;
   private recomputeSoon = debounce(() => this.recompute(), 300, true);
+  /** 行の印を作り直す合図 */
+  decoVersion = 0;
+  private statsVersion = 0;
+  private heroSoon = debounce(() => this.refreshHeroes(), 60, false);
 
   get s(): Strings {
     return STRINGS[this.settings.lang];
@@ -213,6 +220,13 @@ export default class YutoriBulletJournal extends Plugin {
     for (const type of ["pointerdown", "mousedown", "click"] as const) this.registerDomEvent(this.app.workspace.containerEl.ownerDocument, type, guard, { capture: true });
     // 右クリックで記号（読み取り画面）
     this.registerMarkdownPostProcessor((el, ctx) => this.attachReadingMenu(el, ctx));
+    // ノートの見た目：ヘッダーと、行ごとの印
+    this.registerEditorExtension(journalEditorExtension(this));
+    this.registerMarkdownPostProcessor((el, ctx) => decorateReading(this, el, ctx));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.heroSoon()));
+    this.registerEvent(this.app.metadataCache.on("changed", (f) => {
+      if (this.isJournalFile(f)) this.heroSoon();
+    }));
 
     // 記録の更新
     this.registerEvent(this.app.vault.on("modify", (f) => void this.onFileChanged(f)));
@@ -240,7 +254,10 @@ export default class YutoriBulletJournal extends Plugin {
       }),
     );
     this.registerEvent(this.app.workspace.on("file-open", (f) => this.onFileOpen(f)));
-    this.registerEvent(this.app.workspace.on("layout-change", () => this.markJournalViews()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => {
+      this.markJournalViews();
+      this.heroSoon();
+    }));
     this.registerEvent(this.app.workspace.on("window-open", () => this.applyBodyClass()));
     this.registerInterval(
       window.setInterval(() => {
@@ -271,6 +288,7 @@ export default class YutoriBulletJournal extends Plugin {
   }
 
   onunload() {
+    this.app.workspace.containerEl.ownerDocument.querySelectorAll(".ybj-hero").forEach((el) => el.remove());
     for (const b of this.bodies()) b.removeClass("ybj-everywhere", "ybj-clean");
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) leaf.view.containerEl.removeClass("ybj-journal");
   }
@@ -279,6 +297,7 @@ export default class YutoriBulletJournal extends Plugin {
     setFxLevel(this.settings.effects);
     await this.saveData(this.settings);
     this.applyBodyClass();
+    this.redecorate();
     this.recompute();
   }
 
@@ -357,7 +376,65 @@ export default class YutoriBulletJournal extends Plugin {
     this.stats = next;
     if (this.wantCelebrate) this.celebrate(ch);
     this.wantCelebrate = false;
+    this.statsVersion++;
+    if (today !== this.lastDecoDay) {
+      // 日付が変わったら「今日」の印を付け直す
+      this.lastDecoDay = today;
+      this.redecorate();
+    }
     this.refreshViews();
+    this.heroSoon();
+  }
+  private lastDecoDay = "";
+
+  /** 開いたとき、隠した見出しの行にカーソルがいたら、ノートの最後へ移す（そこから書き始められる） */
+  private skipHiddenLines(f: TFile | null) {
+    if (!f || !this.settings.noteHeader) return;
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view || view.file !== f || view.getMode() !== "source") return;
+    const info = noteInfo(this, f);
+    if (!info || !["daily", "monthly", "future"].includes(info.kind)) return;
+    const editor = view.editor;
+    const hidden = analyze(this, editor.getValue(), info);
+    if (!hidden.get(editor.getCursor().line)?.cls.includes("ybj-hide-line")) return;
+    if (info.kind === "daily") {
+      // デイリーは短いので、最後の行（書き足すところ）へ
+      const last = editor.lastLine();
+      editor.setCursor({ line: last, ch: editor.getLine(last).length });
+      return;
+    }
+    // マンスリー・フューチャーは長いので、隠した行のすぐ下へ（上のヘッダーが見えたまま）
+    let next = Math.max(...[...hidden.entries()].filter(([, m]) => m.cls.includes("ybj-hide-line")).map(([n]) => n)) + 1;
+    while (next < editor.lastLine() && !editor.getLine(next).trim()) next++;
+    editor.setCursor({ line: Math.min(next, editor.lastLine()), ch: 0 });
+    view.currentMode.applyScroll(0);
+  }
+
+  /** 編集画面の行の印を作り直す */
+  redecorate() {
+    this.decoVersion++;
+    this.app.workspace.updateOptions();
+  }
+
+  /** 開いているノートすべてのヘッダーを整える */
+  refreshHeroes() {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      if (leaf.view instanceof MarkdownView) ensureHero(this, leaf.view);
+    }
+  }
+
+  /** ヘッダーを作り直すかどうかの目印 */
+  heroKey(info: NoteInfo, view: MarkdownView): string {
+    const extra = info.kind === "future" ? listItems(view.getViewData()).length : "";
+    return [this.statsVersion, this.todayKey(), this.settings.dailyGoal, this.settings.lang, view.getMode(), extra].join("|");
+  }
+
+  /** 保管庫の中のパスから、ジャーナルのフォルダ部分と .md を外したもの */
+  relPath(path: string): string | null {
+    const root = this.root();
+    const prefix = root ? `${root}/` : "";
+    if (!path.startsWith(prefix) || !path.endsWith(".md")) return null;
+    return path.slice(prefix.length, -3);
   }
 
   private celebrate(ch: Changes) {
@@ -414,6 +491,8 @@ export default class YutoriBulletJournal extends Plugin {
 
   private onFileOpen(f: TFile | null) {
     this.markJournalViews();
+    this.redecorate();
+    window.setTimeout(() => this.skipHiddenLines(f), 30);
     this.activeDate = f ? this.dailyDateOf(f.path) : null;
     const root = this.root();
     const isBujo = !!f && (root ? f.path.startsWith(`${root}/`) : !!this.dailyDateOf(f.path));
@@ -1070,6 +1149,10 @@ class SettingsTab extends PluginSettingTab {
       .setName(ja ? "ノートをすっきり見せる" : "Clean note view")
       .setDesc(ja ? "バレットジャーナルのノートでは、プロパティと上の大きなファイル名を隠します" : "Hide properties and the inline title in bullet journal notes")
       .addToggle((t) => t.setValue(st.hideProperties).onChange(async (v) => { st.hideProperties = v; await p.saveSettings(); }));
+    new Setting(containerEl)
+      .setName(ja ? "ノートの上にヘッダーを出す" : "Note header")
+      .setDesc(ja ? "日付・進み具合・前後へ移動するボタンを、ノートの上にまとめて出します" : "Show the date, progress and previous/next buttons at the top of journal notes")
+      .addToggle((t) => t.setValue(st.noteHeader).onChange(async (v) => { st.noteHeader = v; await p.saveSettings(); }));
     new Setting(containerEl)
       .setName(ja ? "ノートを開いたら右にカレンダーを出す" : "Show the calendar when a journal note opens")
       .setDesc(ja ? "パソコンだけ。スマホでは、ダッシュボードか右のメニューから開けます" : "Desktop only")

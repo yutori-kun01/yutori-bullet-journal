@@ -5,6 +5,7 @@ A Bullet Journal for Obsidian that you'll actually keep up with — the classic 
 ![Dashboard](docs/dashboard.jpg)
 
 ## Features (English)
+- **Designed note pages** — daily, monthly and future logs get a header with the date, progress bar, mini calendar (monthly) or 12-month strip (future), and previous / next / today buttons. Monthly day lines show weekday tags with weekends coloured and today highlighted; past months fade in the future log. Works in editing and reading view, light and dark, desktop and mobile. The Markdown itself is never changed.
 - **Calendar sidebar** — each day is shaded by how much you got done. Click a day to open (or create) its daily log.
 - **Dashboard** — streak, level and XP, a daily-goal ring, this month's completion rate, today's log with quick capture (task / event / note), upcoming items from your future and monthly logs, a six-month heatmap and 14 badges.
 - **Rewards** — +10 XP per completed task, +5 for logging a day, +20 for hitting your daily goal. Every 7-day streak earns a streak freeze (up to 2) that protects a missed day.
@@ -30,6 +31,7 @@ Open dashboard · Open calendar · Open today's daily log · Open this month's m
 ## 続けたくなるしくみ
 | | |
 |---|---|
+| ノートの画面 | デイリー・マンスリー・フューチャーの上に、日付・進み具合・前後へ移動するボタンをまとめたヘッダー。マンスリーは小さなカレンダー、フューチャーは12か月のボタンつき。1日1行のカレンダーは曜日の札・土日の色・今日の強調で見やすく。ノートの中身は書き換えません |
 | 右のカレンダー | その日どれだけできたかで色が濃くなります。日付を押すとその日のログへ |
 | ダッシュボード | 連続記録・レベル・今日の目標の輪・今月の達成率・今日のログ・これからの予定・半年分の積み重ね・バッジを1画面に |
 | 経験値とレベル | 完了 +10、移行 +2、取り消し +1、その日に書く +5、目標達成 +20 |

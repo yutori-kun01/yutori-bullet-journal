@@ -1,6 +1,40 @@
 import type { Lang } from "./i18n";
 
+export interface HeroStrings {
+  daily: string;
+  monthly: string;
+  future: string;
+  index: string;
+  key: string;
+  collection: string;
+  review: string;
+  prevDay: string;
+  nextDay: string;
+  prevMonth: string;
+  nextMonth: string;
+  prevYear: string;
+  nextYear: string;
+  goToday: string;
+  dashboard: string;
+  todayLog: string;
+  relative: (days: number) => string;
+  done: (n: number) => string;
+  open: (n: number) => string;
+  events: (n: number) => string;
+  xp: (n: number) => string;
+  goal: (done: number, goal: number) => string;
+  goalMet: string;
+  migrated: (n: number) => string;
+  logged: (n: number, of: number) => string;
+  planned: (n: number) => string;
+  empty: string;
+  monthShort: (m: number) => string;
+  bigMonth: (m: number) => string;
+  monthUnit: string;
+}
+
 export interface UiStrings {
+  hero: HeroStrings;
   calendarTitle: string;
   dashboardTitle: string;
   openDashboard: string;
@@ -64,6 +98,38 @@ export interface UiStrings {
 }
 
 const ja: UiStrings = {
+  hero: {
+    daily: "デイリーログ",
+    monthly: "マンスリーログ",
+    future: "フューチャーログ",
+    index: "インデックス",
+    key: "キー",
+    collection: "コレクション",
+    review: "ふり返り",
+    prevDay: "前の日",
+    nextDay: "次の日",
+    prevMonth: "前の月",
+    nextMonth: "次の月",
+    prevYear: "前の年",
+    nextYear: "次の年",
+    goToday: "今日",
+    dashboard: "ダッシュボード",
+    todayLog: "今日のログ",
+    relative: (d) => (d === 0 ? "今日" : d === -1 ? "昨日" : d === 1 ? "明日" : d < 0 ? `${-d}日前` : `${d}日後`),
+    done: (n) => `完了 ${n}`,
+    open: (n) => `残り ${n}`,
+    events: (n) => `予定 ${n}`,
+    xp: (n) => `+${n} XP`,
+    goal: (d, g) => `目標 ${d}/${g}`,
+    goalMet: "目標達成",
+    migrated: (n) => `移行 ${n}`,
+    logged: (n, of) => `書いた日 ${n}/${of}`,
+    planned: (n) => `予定 ${n}件`,
+    empty: "まだ何もありません",
+    monthShort: (m) => `${m}月`,
+    bigMonth: (m) => String(m),
+    monthUnit: "月",
+  },
   calendarTitle: "バレットジャーナル・カレンダー",
   dashboardTitle: "バレットジャーナル",
   openDashboard: "ダッシュボードを開く",
@@ -139,6 +205,38 @@ const ja: UiStrings = {
 };
 
 const en: UiStrings = {
+  hero: {
+    daily: "Daily log",
+    monthly: "Monthly log",
+    future: "Future log",
+    index: "Index",
+    key: "Key",
+    collection: "Collection",
+    review: "Review",
+    prevDay: "Previous day",
+    nextDay: "Next day",
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    prevYear: "Previous year",
+    nextYear: "Next year",
+    goToday: "Today",
+    dashboard: "Dashboard",
+    todayLog: "Today's log",
+    relative: (d) => (d === 0 ? "Today" : d === -1 ? "Yesterday" : d === 1 ? "Tomorrow" : d < 0 ? `${-d} days ago` : `in ${d} days`),
+    done: (n) => `${n} done`,
+    open: (n) => `${n} open`,
+    events: (n) => `${n} events`,
+    xp: (n) => `+${n} XP`,
+    goal: (d, g) => `Goal ${d}/${g}`,
+    goalMet: "Goal met",
+    migrated: (n) => `${n} migrated`,
+    logged: (n, of) => `${n}/${of} days logged`,
+    planned: (n) => `${n} planned`,
+    empty: "Nothing yet",
+    monthShort: (m) => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1],
+    bigMonth: (m) => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1],
+    monthUnit: "",
+  },
   calendarTitle: "Bullet Journal calendar",
   dashboardTitle: "Bullet Journal",
   openDashboard: "Open dashboard",

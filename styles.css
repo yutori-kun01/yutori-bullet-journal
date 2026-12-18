@@ -92,6 +92,463 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   display: none;
 }
 
+/* ---------- ノートの画面（デイリー・マンスリー・フューチャー ほか） ---------- */
+:is(.bujo, .ybj-journal) {
+  --h2-size: 0.95em;
+  --h2-weight: 700;
+  --h2-color: var(--text-muted);
+  --checkbox-radius: 6px;
+  --checkbox-color: var(--ybj-accent);
+  --checkbox-color-hover: var(--ybj-accent);
+  --checklist-done-color: var(--text-faint);
+}
+/* 見出し（## タスク など）は、左に色の棒がつく小さな見出しに */
+:is(.bujo, .ybj-journal) :is(.HyperMD-header-2, .markdown-rendered h2) {
+  letter-spacing: 0.04em;
+  padding-top: 0.9em;
+}
+:is(.bujo, .ybj-journal) :is(.HyperMD-header-2:not(.ybj-monthline), .markdown-rendered div:not(.ybj-monthline) > h2)::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 0.95em;
+  margin-inline-end: 0.55em;
+  border-radius: 2px;
+  vertical-align: -0.1em;
+  background: linear-gradient(180deg, var(--ybj-accent), color-mix(in srgb, var(--ybj-accent) 45%, transparent));
+}
+/* タスクの行：押しやすく、終わったものは静かに */
+:is(.bujo, .ybj-journal) :is(.HyperMD-task-line, li.task-list-item) {
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+:is(.bujo, .ybj-journal) :is(.HyperMD-task-line[data-task="x"], li.task-list-item[data-task="x"]) {
+  opacity: 0.72;
+}
+@media (hover: hover) {
+  :is(.bujo, .ybj-journal) .markdown-source-view.is-live-preview :is(.HyperMD-list-line):hover {
+    background: color-mix(in srgb, var(--ybj-accent) 5%, transparent);
+    border-radius: 6px;
+  }
+}
+
+/* 一番上の見出しと「前の日・次の日」の行は、ヘッダーが代わりに出す */
+:is(.bujo, .ybj-journal) .cm-line.ybj-hide-line {
+  display: none;
+}
+:is(.bujo, .ybj-journal) .ybj-hide-block {
+  display: none;
+}
+
+/* ヘッダー */
+.ybj-hero {
+  position: relative;
+  margin: 6px 0 20px;
+  padding: 14px 16px 14px;
+  border-radius: 18px;
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-medium);
+  line-height: 1.35;
+  color: var(--text-normal);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--ybj-accent) 20%, transparent) 0%, transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--ybj-accent) 9%, var(--background-primary)), var(--background-primary));
+  border: 1px solid color-mix(in srgb, var(--ybj-accent) 22%, var(--background-modifier-border));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -16px color-mix(in srgb, var(--ybj-accent) 55%, transparent);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.markdown-preview-view > .ybj-hero {
+  margin-inline: auto;
+}
+.markdown-preview-view.is-readable-line-width > .ybj-hero {
+  max-width: var(--file-line-width);
+}
+.theme-dark .ybj-hero {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 30px -18px rgba(0, 0, 0, 0.8);
+}
+.ybj-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-110%);
+  opacity: 0;
+}
+.ybj-hero.is-flash::after {
+  animation: ybj-shine 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes ybj-shine {
+  0% { transform: translateX(-110%); opacity: 1; }
+  100% { transform: translateX(110%); opacity: 1; }
+}
+.ybj-hero button {
+  box-shadow: none;
+  font-family: inherit;
+}
+.ybj-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ybj-hero-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ybj-hero .ybj-hero-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--background-primary) 70%, transparent);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: transform 0.12s ease, color 0.15s ease, background 0.15s ease;
+}
+.ybj-hero .ybj-hero-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.ybj-hero .ybj-hero-btn:hover {
+  color: var(--ybj-accent);
+  background: var(--background-primary);
+}
+.ybj-hero :is(.ybj-hero-btn, .ybj-hero-link, .ybj-mini-day, .ybj-mini-month):active {
+  transform: scale(0.92);
+}
+.ybj-hero .ybj-hero-link {
+  height: auto;
+  padding: 2px 6px;
+  margin-inline-start: -6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--ybj-accent);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.ybj-hero .ybj-hero-link:hover {
+  background: color-mix(in srgb, var(--ybj-accent) 12%, transparent);
+}
+.ybj-hero .ybj-hero-link.is-static {
+  cursor: default;
+  background: none;
+}
+.ybj-hero .ybj-hero-link.is-pill {
+  margin: 0;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--ybj-accent);
+  color: var(--text-on-accent);
+  letter-spacing: 0.02em;
+}
+.ybj-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 6px 0 12px;
+}
+.ybj-hero-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ybj-hero-big {
+  font-size: 3.1em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--text-normal) 30%, color-mix(in srgb, var(--ybj-accent) 70%, var(--text-normal)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
+.ybj-hero-unit {
+  font-size: 0.42em;
+  font-weight: 700;
+  margin-inline-start: 2px;
+  letter-spacing: 0;
+}
+.ybj-hero-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ybj-hero-weekday {
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+.ybj-hero-weekday.is-sun { color: var(--color-red); }
+.ybj-hero-weekday.is-sat { color: var(--color-blue); }
+.ybj-hero-rel {
+  align-self: flex-start;
+  white-space: nowrap;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--background-modifier-hover);
+}
+.ybj-hero-rel.is-today {
+  color: var(--text-on-accent);
+  background: var(--ybj-accent);
+}
+.ybj-hero-side {
+  flex-shrink: 0;
+}
+.ybj-hero-goal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  color: var(--text-muted);
+}
+.ybj-hero-goal-text {
+  font-size: 0.75em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ybj-hero-goal.is-met .ybj-hero-goal-text {
+  color: var(--ybj-gold);
+}
+.ybj-hero-goal.is-met svg {
+  animation: ybj-bob 2.4s ease-in-out 2;
+}
+@keyframes ybj-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-3px) rotate(-6deg); }
+}
+.ybj-hero-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--background-modifier-border);
+  overflow: hidden;
+}
+.ybj-hero-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(var(--ybj-fill, 0));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ybj-accent) 70%, #fff), var(--ybj-accent));
+}
+.ybj-hero-bar.is-full .ybj-hero-bar-fill {
+  background: linear-gradient(90deg, #ffd45a, var(--ybj-gold), #ff9f1c);
+}
+.ybj-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ybj-hero-chip {
+  font-size: 0.75em;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.ybj-hero-chip.is-done { color: var(--color-green); background: color-mix(in srgb, var(--color-green) 13%, transparent); }
+.ybj-hero-chip.is-event { color: var(--ybj-accent); background: color-mix(in srgb, var(--ybj-accent) 13%, transparent); }
+.ybj-hero-chip.is-xp { color: var(--ybj-fire); background: color-mix(in srgb, var(--ybj-fire) 13%, transparent); }
+.ybj-hero-chip.is-muted { background: none; padding-inline-start: 0; }
+
+/* マンスリー：小さなカレンダー */
+.ybj-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 13px);
+  gap: 3px;
+}
+.ybj-hero .ybj-mini-day {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: var(--background-modifier-border);
+  cursor: pointer;
+}
+.ybj-hero .ybj-mini-day.ybj-heat-1 { background: var(--ybj-heat-1); }
+.ybj-hero .ybj-mini-day.ybj-heat-2 { background: var(--ybj-heat-2); }
+.ybj-hero .ybj-mini-day.ybj-heat-3 { background: var(--ybj-heat-3); }
+.ybj-hero .ybj-mini-day.ybj-heat-4 { background: var(--ybj-heat-4); }
+.ybj-hero .ybj-mini-day.is-today {
+  outline: 2px solid var(--ybj-accent);
+  outline-offset: 1px;
+}
+/* フューチャー：12か月 */
+.ybj-mini-months {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 4px;
+}
+.ybj-hero .ybj-mini-month {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 0.72em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ybj-hero .ybj-mini-month.is-past { color: var(--text-faint); }
+.ybj-hero .ybj-mini-month.is-today {
+  background: var(--ybj-accent);
+  border-color: var(--ybj-accent);
+  color: var(--text-on-accent);
+}
+/* インデックスなど：細い帯だけ */
+.ybj-hero.is-compact {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+}
+
+/* マンスリー：1日1行のカレンダー */
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-dayline, li.ybj-dayline) {
+  border-bottom: 1px dashed var(--background-modifier-border);
+  padding-block: 3px;
+}
+:is(.bujo, .ybj-journal) li.ybj-dayline {
+  list-style: none;
+}
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-dayline .list-bullet, li.ybj-dayline > .list-bullet) {
+  display: none;
+}
+:is(.bujo, .ybj-journal) li.ybj-dayline::marker {
+  content: "";
+}
+.ybj-daytag {
+  display: inline-block;
+  min-width: 3.6em;
+  margin-inline-end: 0.5em;
+  padding: 0 0.45em;
+  border-radius: 6px;
+  font-family: var(--font-interface);
+  font-size: 0.86em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+  text-align: center;
+}
+.is-sun .ybj-daytag { color: var(--color-red); background: color-mix(in srgb, var(--color-red) 11%, transparent); }
+.is-sat .ybj-daytag { color: var(--color-blue); background: color-mix(in srgb, var(--color-blue) 11%, transparent); }
+.is-past .ybj-daytag { opacity: 0.55; }
+.is-empty.is-past .ybj-daytag { opacity: 0.4; }
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-dayline.is-today, li.ybj-dayline.is-today) {
+  background: color-mix(in srgb, var(--ybj-accent) 10%, transparent);
+  border-radius: 8px;
+  border-bottom-color: transparent;
+}
+.is-today .ybj-daytag {
+  color: var(--text-on-accent);
+  background: var(--ybj-accent);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--ybj-accent) 70%, transparent);
+}
+
+/* フューチャー：月の見出し */
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-monthline, .ybj-monthline h2) {
+  --h2-size: 1.2em;
+  --h2-color: var(--text-normal);
+  border-top: 1px solid var(--background-modifier-border);
+  margin-top: 0.6em;
+  padding-top: 0.8em;
+}
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-monthline.is-past, .ybj-monthline.is-past h2) {
+  --h2-color: var(--text-faint);
+}
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-monthline.is-current, .ybj-monthline.is-current h2) {
+  --h2-color: var(--ybj-accent);
+  border-top: 2px solid var(--ybj-accent);
+}
+:is(.bujo, .ybj-journal) :is(.cm-line.ybj-monthline.is-current, .ybj-monthline.is-current h2)::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 0.5em;
+  border-radius: 50%;
+  vertical-align: 0.15em;
+  background: var(--ybj-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ybj-accent) 22%, transparent);
+}
+
+/* キーの表 */
+:is(.bujo, .ybj-journal) .markdown-rendered table,
+:is(.bujo, .ybj-journal) .cm-table-widget table {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* スマホ：指で押しやすく */
+.is-mobile :is(.bujo, .ybj-journal) {
+  --checkbox-size: 1.2em;
+}
+.is-mobile :is(.bujo, .ybj-journal) :is(.HyperMD-list-line, li) {
+  padding-block: 3px;
+}
+@media (max-width: 760px) {
+  .ybj-hero {
+    padding: 12px 12px 12px;
+    border-radius: 16px;
+    margin-top: 2px;
+  }
+  .ybj-hero .ybj-hero-btn,
+  .ybj-hero .ybj-hero-link.is-pill {
+    height: 36px;
+  }
+  .ybj-hero .ybj-hero-btn {
+    width: 36px;
+  }
+  .ybj-hero-big {
+    font-size: 2.6em;
+  }
+  .ybj-hero-main {
+    gap: 10px;
+  }
+  .ybj-mini-grid {
+    grid-template-columns: repeat(7, 11px);
+    gap: 2px;
+  }
+  .ybj-hero .ybj-mini-day {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+  }
+  .ybj-hero-main:has(.ybj-mini-months) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ybj-mini-months {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
 /* ---------- カレンダー（右サイドバー） ---------- */
 .ybj-cal {
   padding: 12px 10px 16px;
@@ -599,6 +1056,10 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
 .ybj-levelup p { color: var(--text-muted); margin: 0 0 8px; }
 @keyframes ybj-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
+  .ybj-hero.is-flash::after,
+  .ybj-hero-goal.is-met svg {
+    animation: none;
+  }
   .ybj-confetti, .ybj-fx-layer { display: none; }
   .ybj-levelup-rays, .ybj-flame-host.is-lit .ybj-card-icon .ybj-icon-flame { animation: none; }
 }
