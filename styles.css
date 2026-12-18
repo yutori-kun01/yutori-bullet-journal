@@ -1,0 +1,109 @@
+/* Yutori Bullet Journal
+   記号（チェックボックスの中の文字）を、紙のバレットジャーナルの記号で表示する。
+   対象：このプラグインで作ったノート（cssclasses: bujo）／設定でオンにしたときは全ノート */
+
+:is(.bujo, .ybj-everywhere) :is(li[data-task] > input, .HyperMD-task-line[data-task] input).task-list-item-checkbox {
+  --ybj-glyph: "•";
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: none;
+  box-shadow: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: 0.3em;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+:is(.bujo, .ybj-everywhere) :is(li[data-task] > input, .HyperMD-task-line[data-task] input).task-list-item-checkbox::after {
+  content: var(--ybj-glyph);
+  position: static;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: none;
+  width: auto;
+  height: auto;
+  transform: none;
+  color: var(--text-normal);
+  font-weight: 700;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+/* 記号ごとの形 */
+:is(.bujo, .ybj-everywhere) :is(li[data-task="x"] > input, .HyperMD-task-line[data-task="x"] input).task-list-item-checkbox { --ybj-glyph: "×"; }
+:is(.bujo, .ybj-everywhere) :is(li[data-task=">"] > input, .HyperMD-task-line[data-task=">"] input).task-list-item-checkbox { --ybj-glyph: ">"; }
+:is(.bujo, .ybj-everywhere) :is(li[data-task="<"] > input, .HyperMD-task-line[data-task="<"] input).task-list-item-checkbox { --ybj-glyph: "<"; }
+:is(.bujo, .ybj-everywhere) :is(li[data-task="o"] > input, .HyperMD-task-line[data-task="o"] input).task-list-item-checkbox { --ybj-glyph: "○"; }
+:is(.bujo, .ybj-everywhere) :is(li[data-task="n"] > input, .HyperMD-task-line[data-task="n"] input).task-list-item-checkbox { --ybj-glyph: "–"; }
+:is(.bujo, .ybj-everywhere) :is(li[data-task="*"] > input, .HyperMD-task-line[data-task="*"] input).task-list-item-checkbox { --ybj-glyph: "*"; }
+:is(.bujo, .ybj-everywhere) :is(li[data-task="!"] > input, .HyperMD-task-line[data-task="!"] input).task-list-item-checkbox { --ybj-glyph: "!"; }
+
+/* 文字の見た目。Obsidian は既定で、チェックされた行すべてに取り消し線を引くので、記号ごとに戻す */
+:is(.bujo, .ybj-everywhere) :is(li[data-task="x"], li[data-task=">"], li[data-task="<"], .HyperMD-task-line[data-task="x"], .HyperMD-task-line[data-task=">"], .HyperMD-task-line[data-task="<"]) {
+  --checklist-done-decoration: none;
+  --checklist-done-color: var(--text-muted);
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+:is(.bujo, .ybj-everywhere) :is(li[data-task="o"], li[data-task="n"], li[data-task="*"], li[data-task="!"], .HyperMD-task-line[data-task="o"], .HyperMD-task-line[data-task="n"], .HyperMD-task-line[data-task="*"], .HyperMD-task-line[data-task="!"]) {
+  --checklist-done-decoration: none;
+  --checklist-done-color: var(--text-normal);
+  text-decoration: none;
+  color: var(--text-normal);
+}
+
+:is(.bujo, .ybj-everywhere) :is(li[data-task="-"], .HyperMD-task-line[data-task="-"]) {
+  --checklist-done-decoration: line-through;
+  --checklist-done-color: var(--text-faint);
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+:is(.bujo, .ybj-everywhere) :is(li[data-task="*"], .HyperMD-task-line[data-task="*"]) {
+  font-weight: 600;
+}
+:is(.bujo, .ybj-everywhere) :is(li[data-task="*"] > input, .HyperMD-task-line[data-task="*"] input).task-list-item-checkbox::after,
+:is(.bujo, .ybj-everywhere) :is(li[data-task="!"] > input, .HyperMD-task-line[data-task="!"] input).task-list-item-checkbox::after {
+  color: var(--text-accent);
+}
+
+/* 移行の画面 */
+.ybj-migrate-list {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0.5em 0;
+}
+.ybj-migrate-source {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  margin: 0.8em 0 0.2em;
+}
+.ybj-migrate-row {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0.35em 0.2em;
+  cursor: pointer;
+}
+.ybj-migrate-row input {
+  flex: none;
+}
+
+/* 記号を選ぶ画面 */
+.ybj-suggest-glyph {
+  display: inline-block;
+  width: 1.4em;
+  text-align: center;
+  font-weight: 700;
+}
+.ybj-suggest-code {
+  color: var(--text-faint);
+  font-family: var(--font-monospace);
+}

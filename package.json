@@ -1,0 +1,25 @@
+{
+  "name": "yutori-bullet-journal",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Bullet Journal templates, signifiers and migration for Obsidian",
+  "scripts": {
+    "build": "node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "node esbuild.config.mjs test && node --test \"test-dist/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.25.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "moment": "^2.31.0",
+    "obsidian": "^1.16.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

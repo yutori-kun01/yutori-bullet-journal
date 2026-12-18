@@ -1,0 +1,10 @@
+{
+  "id": "yutori-bullet-journal",
+  "name": "Yutori Bullet Journal",
+  "version": "0.1.0",
+  "minAppVersion": "1.9.0",
+  "description": "Run a Bullet Journal in your vault: index, future, monthly and daily logs, collections, signifiers, and task migration in one plugin.",
+  "author": "yutori-kun01",
+  "authorUrl": "https://github.com/yutori-kun01",
+  "isDesktopOnly": false
+}
