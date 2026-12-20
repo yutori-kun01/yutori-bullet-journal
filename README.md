@@ -13,6 +13,8 @@ A Bullet Journal for Obsidian that you'll actually keep up with — the classic 
 - **Hand-made SVG icons** — flame, star, freeze and badge medals look the same on every device, in light and dark themes.
 - **Classic Bullet Journal** — index, key, future log, monthly log (one line per day), daily logs and collections, all from editable templates.
 - **Signifiers** — tasks are normal checkboxes. Right-click (long-press on mobile) any list line to set: migrated `>`, scheduled `<`, cancelled `-`, event `o`, note `n`, priority `*`, inspiration `!`.
+- **Schedule with a date or month** — choosing "scheduled `<`" or "event `o`" asks *when*: tomorrow, this Saturday, next Monday, any date, or a month. Tasks with a date go into that day's daily log, events onto that day's line in the monthly log, and month-only items into the monthly log (this month) or the future log (later months). The original line is marked `<` with a link to where it went.
+- **Quick entry in the monthly log** — pick a day (or tap it in the mini calendar), choose event or task, type and press Enter. Clicking a day tag such as "24 Thu" puts the cursor at the end of that line.
 - **Migration** — pick unfinished tasks from recent days (or last month) and move them to today (or this month); the originals are marked `>`.
 - **Weekly review** — three quick questions, saved as a note.
 - **Same numbers everywhere** — everything is counted from your notes, so synced devices show the same streak and level.
@@ -32,6 +34,8 @@ Open dashboard · Open calendar · Open today's daily log · Open this month's m
 | | |
 |---|---|
 | ノートの画面 | デイリー・マンスリー・フューチャーの上に、日付・進み具合・前後へ移動するボタンをまとめたヘッダー。マンスリーは小さなカレンダー、フューチャーは12か月のボタンつき。1日1行のカレンダーは曜日の札・土日の色・今日の強調で見やすく。ノートの中身は書き換えません |
+| 日付・月を決めて予定に回す | 記号を「予定へ回した（<）」か「予定（○）」にすると「いつに回す？」が出ます。明日・今週の土曜・来週の月曜・好きな日付・月から選べます。日付つきのタスクはその日のデイリーへ、予定はその月のマンスリーの日付の行へ、月だけなら今月はマンスリー・先の月はフューチャーログへ。元の行には < と行き先のリンクがつきます |
+| マンスリーの入力欄 | 日にちを選んで（小さなカレンダーを押してもOK）、予定かタスクかを選び、書いて Enter。「24 木」の札を押すと、その行の最後から書けます |
 | 右のカレンダー | その日どれだけできたかで色が濃くなります。日付を押すとその日のログへ |
 | ダッシュボード | 連続記録・レベル・今日の目標の輪・今月の達成率・今日のログ・これからの予定・半年分の積み重ね・バッジを1画面に |
 | 経験値とレベル | 完了 +10、移行 +2、取り消し +1、その日に書く +5、目標達成 +20 |

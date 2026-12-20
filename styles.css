@@ -549,6 +549,232 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
   }
 }
 
+/* 切り替え（タスク／予定） */
+.ybj-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--background-modifier-hover);
+  gap: 2px;
+  flex-shrink: 0;
+}
+.ybj-seg button {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.82em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ybj-seg button.is-on {
+  background: var(--background-primary);
+  color: var(--ybj-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* マンスリーの入力欄 */
+.ybj-hero-add {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--background-primary) 75%, transparent);
+  border: 1px solid var(--background-modifier-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.ybj-hero-add-top,
+.ybj-hero-add-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ybj-hero .ybj-hero-add-day {
+  height: 32px;
+  min-width: 5.5em;
+  font-weight: 700;
+  transition: opacity 0.15s ease;
+}
+.ybj-hero .ybj-hero-add-day.is-dim {
+  opacity: 0.45;
+}
+.ybj-hero-add-top .ybj-seg {
+  margin-inline-start: auto;
+}
+.ybj-hero .ybj-hero-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 10px;
+  font-size: var(--font-ui-medium);
+}
+.ybj-hero .ybj-hero-add-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+}
+.ybj-hero-added {
+  position: absolute;
+  right: 22px;
+  bottom: 62px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: var(--color-green);
+  color: #fff;
+  font-size: 0.75em;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+}
+.ybj-hero-added.is-show {
+  animation: ybj-added 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes ybj-added-plain {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ybj-added {
+  0% { opacity: 0; transform: translateY(6px); }
+  15% { opacity: 1; transform: none; }
+  75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+.ybj-hero .ybj-mini-day.is-picked {
+  outline: 2px solid var(--ybj-gold);
+  outline-offset: 1px;
+}
+.ybj-daytag {
+  cursor: text;
+}
+
+/* 「いつに回す？」 */
+.ybj-sched-modal {
+  width: min(520px, calc(100vw - 24px));
+}
+.ybj-sched {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ybj-sched-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 1.15em;
+  font-weight: 800;
+}
+.ybj-sched-preview {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  border-inline-start: 3px solid var(--ybj-accent);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ybj-sched-label {
+  margin-top: 4px;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.ybj-sched-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ybj-sched button.ybj-sched-chip {
+  height: auto;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ybj-sched-sub {
+  font-size: 0.75em;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.ybj-sched-row {
+  display: flex;
+  gap: 6px;
+}
+.ybj-sched-date {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+}
+.ybj-sched-row button {
+  height: 38px;
+  border-radius: 10px;
+}
+.ybj-sched-hint {
+  font-size: 0.75em;
+  color: var(--text-faint);
+  margin-top: -4px;
+}
+.ybj-sched-months {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.ybj-sched button.ybj-sched-month {
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 10px;
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ybj-sched button.ybj-sched-month.is-now {
+  color: var(--ybj-accent);
+  border: 1px solid color-mix(in srgb, var(--ybj-accent) 50%, transparent);
+}
+.ybj-sched :is(.ybj-sched-chip, .ybj-sched-month):hover {
+  background: color-mix(in srgb, var(--ybj-accent) 12%, var(--interactive-normal));
+}
+.ybj-sched-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.ybj-sched button.ybj-sched-keep {
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+@media (max-width: 760px) {
+  .ybj-sched-chips {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ybj-sched-months {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .ybj-sched button.ybj-sched-month {
+    height: 40px;
+  }
+  .ybj-hero-add-top {
+    flex-wrap: wrap;
+  }
+}
+
 /* ---------- カレンダー（右サイドバー） ---------- */
 .ybj-cal {
   padding: 12px 10px 16px;
@@ -1056,6 +1282,10 @@ body.ybj-clean :is(.bujo, .ybj-journal) .inline-title {
 .ybj-levelup p { color: var(--text-muted); margin: 0 0 8px; }
 @keyframes ybj-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
+  .ybj-hero-added.is-show {
+    animation-duration: 1.3s;
+    animation-name: ybj-added-plain;
+  }
   .ybj-hero.is-flash::after,
   .ybj-hero-goal.is-met svg {
     animation: none;

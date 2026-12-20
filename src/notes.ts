@@ -6,7 +6,7 @@ import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@
 import { MarkdownPostProcessorContext, MarkdownView, TFile, editorInfoField, setIcon } from "obsidian";
 import type YutoriBulletJournal from "./main";
 import { icon } from "./icons";
-import { isFull, motionOn } from "./fx";
+import { isFull, motionOn, pop } from "./fx";
 import { dayXp, heat, listItems, rate } from "./stats";
 import { moment, type Moment } from "./time";
 
@@ -166,7 +166,20 @@ export function journalEditorExtension(plugin: YutoriBulletJournal) {
         return b.finish();
       }
     },
-    { decorations: (v) => v.decorations },
+    {
+      decorations: (v) => v.decorations,
+      eventHandlers: {
+        mousedown(e: MouseEvent, view: EditorView) {
+          const tag = (e.target as HTMLElement | null)?.closest?.(".ybj-daytag");
+          if (!tag) return false;
+          const line = view.state.doc.lineAt(view.posAtDOM(tag));
+          e.preventDefault();
+          view.dispatch({ selection: { anchor: line.to } });
+          view.focus();
+          return true;
+        },
+      },
+    },
   );
 }
 
@@ -256,6 +269,8 @@ export function ensureHero(plugin: YutoriBulletJournal, view: MarkdownView) {
     }
     const key = `${view.file.path}|${plugin.heroKey(info, view)}`;
     if (old && old.dataset.key === key) continue;
+    // 入力欄に書いている途中なら作り直さない（あとで）
+    if (old && old.dataset.path === view.file.path && old.contains(old.ownerDocument.activeElement)) continue;
     const samePath = old?.dataset.path === view.file.path;
     const prevFill = samePath && old?.dataset.fill ? Number(old.dataset.fill) : null;
     const el = createDiv({ cls: ["ybj-hero", `ybj-hero-${info.kind}`] });
@@ -359,7 +374,12 @@ function buildHero(plugin: YutoriBulletJournal, el: HTMLElement, info: NoteInfo,
         cls: ["ybj-mini-day", `ybj-heat-${ds ? heat(ds, plugin.settings.dailyGoal) : 0}`, ...(k === todayKey ? ["is-today"] : [])],
         attr: { "aria-label": plugin.dayLabel(day, ds) },
       });
+      cell.dataset.day = String(n + 1);
       cell.addEventListener("click", (e) => {
+        e.preventDefault();
+        el.dispatchEvent(new CustomEvent("ybj-pick-day", { detail: n + 1 }));
+      });
+      cell.addEventListener("dblclick", (e) => {
         e.preventDefault();
         void plugin.openDaily(day);
       });
@@ -374,6 +394,7 @@ function buildHero(plugin: YutoriBulletJournal, el: HTMLElement, info: NoteInfo,
     if (st.migrated) chip(chips, h.migrated(st.migrated));
     const elapsed = m.format("YYYY-MM") < today.format("YYYY-MM") ? m.daysInMonth() : m.format("YYYY-MM") === today.format("YYYY-MM") ? today.date() : 0;
     if (elapsed) chip(chips, h.logged(logged, elapsed), "is-xp");
+    if (view.file) monthAdd(plugin, el, view.file, m);
     return;
   }
 
@@ -415,6 +436,86 @@ function buildHero(plugin: YutoriBulletJournal, el: HTMLElement, info: NoteInfo,
   navButton(tools, "layout-dashboard", h.dashboard, () => void plugin.openDashboard());
   main.remove();
   el.dataset.fill = "";
+}
+
+/** マンスリーの入力欄：日にちを選んで、予定（その日の行）かタスク（タスクの見出し）を書き足す */
+function monthAdd(plugin: YutoriBulletJournal, hero: HTMLElement, file: TFile, m: Moment) {
+  const t = plugin.ui.sched;
+  const today = plugin.today();
+  const box = hero.createDiv({ cls: "ybj-hero-add" });
+  const top = box.createDiv({ cls: "ybj-hero-add-top" });
+  const select = top.createEl("select", { cls: "dropdown ybj-hero-add-day" });
+  const wds = plugin.s.weekdays;
+  for (let n = 1; n <= m.daysInMonth(); n++) {
+    const wd = m.clone().date(n).day();
+    select.createEl("option", { value: String(n), text: `${n} ${wds[wd]}` });
+  }
+  const isThisMonth = m.format("YYYY-MM") === today.format("YYYY-MM");
+  select.value = String(isThisMonth ? today.date() : 1);
+  const open = top.createEl("button", { cls: "ybj-hero-btn", attr: { "aria-label": t.openDay } });
+  setIcon(open, "file-text");
+  open.addEventListener("click", (e) => {
+    e.preventDefault();
+    void plugin.openDaily(m.clone().date(Number(select.value)));
+  });
+  const seg = top.createDiv({ cls: "ybj-seg" });
+  const evBtn = seg.createEl("button", { text: t.addEvent, cls: "is-on" });
+  const tkBtn = seg.createEl("button", { text: t.addTask });
+  let asEvent = true;
+  const setKind = (ev: boolean) => {
+    asEvent = ev;
+    evBtn.toggleClass("is-on", ev);
+    tkBtn.toggleClass("is-on", !ev);
+    select.toggleClass("is-dim", !ev);
+  };
+  evBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    setKind(true);
+  });
+  tkBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    setKind(false);
+  });
+  const row = box.createDiv({ cls: "ybj-hero-add-row" });
+  const input = row.createEl("input", { type: "text", cls: "ybj-hero-add-input", attr: { placeholder: t.addPlaceholder } });
+  const add = row.createEl("button", { cls: "mod-cta ybj-hero-add-btn", text: t.add });
+  const note = row.createSpan({ cls: "ybj-hero-added", text: t.added });
+  const mark = () => {
+    hero.querySelectorAll(".ybj-mini-day.is-picked").forEach((c) => c.removeClass("is-picked"));
+    hero.querySelector(`.ybj-mini-day[data-day="${select.value}"]`)?.addClass("is-picked");
+  };
+  mark();
+  select.addEventListener("change", mark);
+  hero.addEventListener("ybj-pick-day", (e) => {
+    select.value = String((e as CustomEvent<number>).detail);
+    mark();
+    setKind(true);
+    input.focus();
+  });
+  const submit = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    await plugin.addToMonth(file, Number(select.value), text, asEvent);
+    input.value = "";
+    input.focus();
+    pop(add, 1.15);
+    note.removeClass("is-show");
+    void note.offsetWidth;
+    note.addClass("is-show");
+    const cell = hero.querySelector(`.ybj-mini-day[data-day="${select.value}"]`);
+    if (cell && asEvent) pop(cell, 1.6);
+  };
+  add.addEventListener("click", (e) => {
+    e.preventDefault();
+    void submit();
+  });
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      void submit();
+    }
+  });
 }
 
 function daysBetween(from: string, to: string): number {

@@ -36,6 +36,9 @@ import {
   setLine,
   appendItems,
   setLineAt,
+  appendToDayLine,
+  itemText,
+  markScheduled,
 } from "./core";
 import { Lang, STRINGS, Strings } from "./i18n";
 import { UI, UiStrings } from "./ui-strings";
@@ -46,6 +49,10 @@ import { LevelUpModal, confetti, toast } from "./celebrate";
 import { FxLevel, burst, flare, flip, flyXp, pop, ringGlow, setFxLevel } from "./fx";
 import { icon, medal } from "./icons";
 import { ReviewModal, reviewNote } from "./review";
+import { SchedTarget, ScheduleModal } from "./schedule";
+
+/** 選ぶと「いつに回す？」を出す記号 */
+export const SCHEDULE_CHARS = new Set(["<", "o"]);
 
 interface Settings {
   lang: Lang;
@@ -170,7 +177,7 @@ export default class YutoriBulletJournal extends Plugin {
       id: "choose-signifier",
       name: s.cmdSet,
       editorCallback: (editor) =>
-        new SignifierModal(this.app, this.s, (c) => this.eachSelectedLine(editor, (l) => setLine(l, c))).open(),
+        new SignifierModal(this.app, this.s, (c) => this.pickInEditor(editor, this.app.workspace.getActiveFile(), c)).open(),
     });
     this.addCommand({ id: "migrate-to-today", name: s.cmdMigrateDaily, callback: () => void this.migrateToToday() });
     this.addCommand({ id: "migrate-to-month", name: s.cmdMigrateMonthly, callback: () => void this.migrateToMonth() });
@@ -188,10 +195,10 @@ export default class YutoriBulletJournal extends Plugin {
         for (const c of SIGNIFIERS) {
           menu.addItem((it) =>
             it
-              .setTitle(`${GLYPHS[c]}  ${this.s.signifierNames[c]}`)
+              .setTitle(`${GLYPHS[c]}  ${this.s.signifierNames[c]}${SCHEDULE_CHARS.has(c) ? "…" : ""}`)
               .setChecked(cur === c)
               .setSection("ybj")
-              .onClick(() => this.eachSelectedLine(editor, (l) => setLine(l, c))),
+              .onClick(() => this.pickInEditor(editor, info.file, c)),
           );
         }
       }),
@@ -587,6 +594,130 @@ export default class YutoriBulletJournal extends Plugin {
     }
   }
 
+  /** メニューで記号を選んだとき（予定にする記号なら、いつにするかを聞く） */
+  pickItem(path: string, line: number, char: string) {
+    if (!SCHEDULE_CHARS.has(char)) {
+      void this.setItem(path, line, char);
+      return;
+    }
+    const f = this.app.vault.getFileByPath(path);
+    if (!f) return;
+    void this.app.vault.cachedRead(f).then((content) => {
+      const src = content.split("\n")[line] ?? "";
+      new ScheduleModal(this.app, this, itemText(src), char, (target, asEvent) => {
+        void (async () => {
+          if (target.kind === "none") return this.setItem(path, line, char);
+          const text = itemText(src);
+          const place = await this.placeScheduled(text, target, asEvent, path);
+          if (!place) return this.setItem(path, line, char);
+          const content2 = await this.app.vault.process(f, (c) => {
+            const ls = c.split("\n");
+            if (ls[line] !== undefined && itemText(ls[line]) === text) ls[line] = markScheduled(ls[line], place.link);
+            return ls.join("\n");
+          });
+          this.afterSourceChange(path, content2);
+          new Notice(this.ui.sched.done(place.label));
+        })();
+      }).open();
+    });
+  }
+
+  /** 編集画面で記号を選んだとき（選んだ行すべて） */
+  pickInEditor(editor: Editor, file: TFile | null, char: string) {
+    if (!SCHEDULE_CHARS.has(char) || !file) {
+      this.eachSelectedLine(editor, (l) => setLine(l, char));
+      return;
+    }
+    const from = editor.getCursor("from").line;
+    const to = editor.getCursor("to").line;
+    const rows: number[] = [];
+    for (let i = from; i <= to; i++) if (itemText(editor.getLine(i))) rows.push(i);
+    if (!rows.length) {
+      this.eachSelectedLine(editor, (l) => setLine(l, char));
+      return;
+    }
+    const preview = rows.map((i) => itemText(editor.getLine(i))).join(" / ");
+    new ScheduleModal(this.app, this, preview, char, (target, asEvent) => {
+      void (async () => {
+        if (target.kind === "none") return this.eachSelectedLine(editor, (l) => setLine(l, char));
+        let label = "";
+        for (const i of rows) {
+          const line = editor.getLine(i);
+          const place = await this.placeScheduled(itemText(line), target, asEvent, file.path);
+          if (!place) {
+            editor.setLine(i, setLine(line, char));
+            continue;
+          }
+          editor.setLine(i, markScheduled(line, place.link));
+          label = place.label;
+        }
+        if (label) new Notice(this.ui.sched.done(label));
+      })();
+    }).open();
+  }
+
+  /**
+   * 予定を行き先に書き込む。行き先のリンクと名前を返す。
+   * 行き先が元のノートと同じなら書かずに null（記号を変えるだけにする）
+   */
+  async placeScheduled(text: string, target: SchedTarget, asEvent: boolean, fromPath: string): Promise<{ link: string; label: string } | null> {
+    const t = this.ui.sched;
+    const item = `- [${asEvent ? "o" : " "}] ${text}`;
+    if (target.kind === "date") {
+      const d = target.date.clone().locale(this.settings.lang);
+      const label = t.dateLabel(d.month() + 1, d.date());
+      if (!asEvent) {
+        const path = this.dailyPath(d);
+        if (path === fromPath) return null;
+        const { file } = await this.ensureNote(path, "daily", d);
+        const c = await this.app.vault.process(file, (x) => appendItems(x, [item]));
+        this.afterSourceChange(file.path, c);
+        return { link: link(file.path, label), label };
+      }
+      const path = this.monthlyPath(d);
+      const { file, created } = await this.ensureNote(path, "monthly", d);
+      if (created) await this.refreshIndex();
+      await this.app.vault.process(file, (x) => appendToDayLine(x, d.date(), text) ?? appendUnderHeading(x, this.s.tasksHeading, [`- [o] ${label} ${text}`]));
+      return { link: link(file.path, label), label };
+    }
+    if (target.kind === "month") {
+      const m = target.month.clone().startOf("month");
+      const now = this.today();
+      const label = t.monthLabel(Number(m.format("YYYY")), m.month() + 1, m.format("YYYY") === now.format("YYYY"));
+      if (m.format("YYYY-MM") === now.format("YYYY-MM")) {
+        const path = this.monthlyPath(m);
+        if (path === fromPath) return null;
+        const { file, created } = await this.ensureNote(path, "monthly", m);
+        if (created) await this.refreshIndex();
+        await this.app.vault.process(file, (x) => appendUnderHeading(x, this.s.tasksHeading, [item]));
+        return { link: link(file.path, label), label };
+      }
+      const path = this.futurePath(m);
+      const { file, created } = await this.ensureNote(path, "future", m);
+      if (created) await this.refreshIndex();
+      await this.app.vault.process(file, (x) => appendUnderHeading(x, this.s.monthName(m.month() + 1), [item]));
+      return { link: link(file.path, label), label };
+    }
+    return null;
+  }
+
+  /** デイリーログを書き換えたら、数字を数え直す */
+  private afterSourceChange(path: string, content: string) {
+    const date = this.dailyDateOf(path);
+    if (!date) return;
+    this.dayCache.set(path, parseDay(date, content));
+    this.recompute();
+  }
+
+  /** マンスリーの上の入力欄から：予定はその日の行へ、タスクは「タスク」の見出しの下へ */
+  async addToMonth(file: TFile, day: number, text: string, asEvent: boolean) {
+    const t = text.trim();
+    if (!t) return;
+    await this.app.vault.process(file, (x) =>
+      asEvent ? appendToDayLine(x, day, t) ?? appendUnderHeading(x, this.s.tasksHeading, [`- [o] ${day} ${t}`]) : appendUnderHeading(x, this.s.tasksHeading, [`- [ ] ${t}`]),
+    );
+  }
+
   async addTodayItem(text: string, char: string) {
     const d = this.today();
     const { file } = await this.ensureNote(this.dailyPath(d), "daily", d);
@@ -695,7 +826,7 @@ export default class YutoriBulletJournal extends Plugin {
         e.preventDefault();
         e.stopPropagation();
         const line = info.lineStart + rel;
-        signifierMenu(this, e, (c) => void this.setItem(f.path, line, c).then(() => undefined));
+        signifierMenu(this, e, (c) => this.pickItem(f.path, line, c));
       });
     });
   }

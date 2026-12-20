@@ -38,7 +38,7 @@ export function signifierMenu(plugin: YutoriBulletJournal, evt: MouseEvent, onPi
   for (const c of [" ", "x", ">", "<", "-", "o", "n", "*", "!"]) {
     menu.addItem((it) =>
       it
-        .setTitle(`${GLYPHS[c]}  ${plugin.s.signifierNames[c]}`)
+        .setTitle(`${GLYPHS[c]}  ${plugin.s.signifierNames[c]}${c === "<" || c === "o" ? "…" : ""}`)
         .setSection("ybj")
         .onClick(() => onPick(c)),
     );
@@ -343,13 +343,13 @@ export class DashboardView extends ItemView {
       }
     } else {
       const g = row.createSpan({ cls: "ybj-item-glyph", text: it.char === null ? "–" : GLYPHS[it.char] ?? it.char });
-      g.addEventListener("click", (e) => signifierMenu(p, e, (c) => void p.setItem(path, it.line, c)));
+      g.addEventListener("click", (e) => signifierMenu(p, e, (c) => p.pickItem(path, it.line, c)));
     }
     const text = row.createDiv({ cls: "ybj-item-text" });
     void MarkdownRenderer.render(this.app, it.text, text, path, this);
     row.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      signifierMenu(p, e, (c) => void p.setItem(path, it.line, c));
+      signifierMenu(p, e, (c) => p.pickItem(path, it.line, c));
     });
   }
 

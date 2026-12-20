@@ -116,7 +116,8 @@ export function appendUnderHeading(content: string, heading: string, items: stri
     if (m && m[1].length <= level) break;
     end++;
   }
-  const section = lines.slice(h + 1, end).filter((l) => !/^\s*[-*+] \[ \]\s*$/.test(l));
+  // 中身の無い「- 」「- [ ] 」は、書き足すときに片づける
+  const section = lines.slice(h + 1, end).filter((l) => !/^\s*[-*+](?: \[ \])?\s*$/.test(l));
   while (section.length && section[section.length - 1].trim() === "") section.pop();
   const after = lines.slice(end);
   const merged = [...lines.slice(0, h + 1), ...section, ...items, ...(after.length ? [""] : []), ...after];
@@ -192,5 +193,34 @@ export function setLineAt(content: string, line: number, char: string): string {
   const lines = content.split("\n");
   if (line < 0 || line >= lines.length) return content;
   lines[line] = setLine(lines[line], char);
+  return lines.join("\n");
+}
+
+/** 行の本文（記号・リストの印・行き先リンクを除いたもの） */
+export function itemText(line: string): string {
+  const t = TASK_RE.exec(line);
+  const l = LIST_RE.exec(line);
+  const body = t ? t[4] : l ? l[3] : line.trim();
+  return body.replace(/\s*→\s*\[\[[^\]]*\]\]\s*$/, "").trim();
+}
+
+/** 予定へ回した元の行：記号を < にして、行き先へのリンクをつける */
+export function markScheduled(line: string, target: string): string {
+  const base = setLine(line, "<").replace(/\s*→\s*\[\[[^\]]*\]\]\s*$/, "").replace(/\s+$/, "");
+  return `${base} → ${target}`;
+}
+
+/**
+ * マンスリーログの1日1行（「- 24 木 」）に予定を書き足す。
+ * 中身があれば「・」でつなぐ。その日の行が無ければ null
+ */
+export function appendToDayLine(content: string, day: number, text: string): string | null {
+  const lines = content.split("\n");
+  const re = new RegExp(`^([-*+] (?:\\[.\\] )?${day} \\S+)(.*)$`);
+  const i = lines.findIndex((l) => re.test(l));
+  if (i < 0) return null;
+  const m = re.exec(lines[i])!;
+  const rest = m[2].trim();
+  lines[i] = rest ? `${m[1]} ${rest} ・ ${text}` : `${m[1]} ${text}`;
   return lines.join("\n");
 }

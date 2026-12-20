@@ -5,6 +5,7 @@ import "moment/locale/ja";
 import {
   appendUnderHeading, calendarLines, cycleLine, findOpenTasks, futureMonths, indexBlock,
   markLines, mergeIndex, notePath, render, setLine, INDEX_START,
+  appendToDayLine, itemText, markScheduled,
 } from "../src/core";
 import { STRINGS } from "../src/i18n";
 
@@ -86,4 +87,25 @@ test("ノートの最後に項目を足す・行の記号を変える", async ()
   assert.equal(appendItems("# 見出し\nリンク\n\n- [ ] \n", ["- [ ] a"]), "# 見出し\nリンク\n\n- [ ] a\n");
   assert.equal(appendItems("# h\n- [x] b\n", ["- [o] c"]), "# h\n- [x] b\n- [o] c\n");
   assert.equal(setLineAt("a\n- [ ] b\n", 1, "x"), "a\n- [x] b\n");
+});
+
+test("予定へ回す：本文の取り出しと、元の行の印", () => {
+  assert.equal(itemText("- [ ] 歯医者の予約"), "歯医者の予約");
+  assert.equal(itemText("  - [<] 歯医者 → [[a/b|12/24]]"), "歯医者");
+  assert.equal(itemText("- メモ"), "メモ");
+  assert.equal(markScheduled("- [ ] 歯医者", "[[x|12/24]]"), "- [<] 歯医者 → [[x|12/24]]");
+  assert.equal(markScheduled("- [<] 歯医者 → [[y|1月]]", "[[x|2月]]"), "- [<] 歯医者 → [[x|2月]]");
+});
+
+test("マンスリーの1日1行に書き足す", () => {
+  const c = "## カレンダー\n- 23 水 \n- 24 木 \n- 25 金 映画\n";
+  assert.equal(appendToDayLine(c, 24, "打ち合わせ"), "## カレンダー\n- 23 水 \n- 24 木 打ち合わせ\n- 25 金 映画\n");
+  assert.equal(appendToDayLine(c, 25, "ごはん"), "## カレンダー\n- 23 水 \n- 24 木 \n- 25 金 映画 ・ ごはん\n");
+  assert.equal(appendToDayLine(c, 2, "x"), null);
+  assert.equal(appendToDayLine("- [x] 1 火 \n- 10 木 \n", 1, "a"), "- [x] 1 火 a\n- 10 木 \n");
+});
+
+test("見出しの下に足すとき、中身の無い「- 」も片づける", () => {
+  const c = "## 1月\n- \n\n## 2月\n- \n";
+  assert.equal(appendUnderHeading(c, "1月", ["- [ ] 歯医者"]), "## 1月\n- [ ] 歯医者\n\n## 2月\n- \n");
 });

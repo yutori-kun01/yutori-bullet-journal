@@ -33,7 +33,36 @@ export interface HeroStrings {
   monthUnit: string;
 }
 
+export interface SchedStrings {
+  titleTask: string;
+  titleEvent: string;
+  byDate: string;
+  byMonth: string;
+  tomorrow: string;
+  dayAfter: string;
+  weekend: string;
+  nextWeek: string;
+  thisMonth: string;
+  pick: string;
+  keepHere: string;
+  asTask: string;
+  asEvent: string;
+  whereTaskDate: string;
+  whereEventDate: string;
+  whereMonth: string;
+  done: (where: string) => string;
+  dateLabel: (m: number, d: number) => string;
+  monthLabel: (y: number, m: number, thisYear: boolean) => string;
+  addPlaceholder: string;
+  addEvent: string;
+  addTask: string;
+  add: string;
+  openDay: string;
+  added: string;
+}
+
 export interface UiStrings {
+  sched: SchedStrings;
   hero: HeroStrings;
   calendarTitle: string;
   dashboardTitle: string;
@@ -98,6 +127,33 @@ export interface UiStrings {
 }
 
 const ja: UiStrings = {
+  sched: {
+    titleTask: "いつに回す？",
+    titleEvent: "いつの予定？",
+    byDate: "日付で",
+    byMonth: "月で（日にちはまだ決めない）",
+    tomorrow: "明日",
+    dayAfter: "明後日",
+    weekend: "今週の土曜",
+    nextWeek: "来週の月曜",
+    thisMonth: "今月",
+    pick: "この日にする",
+    keepHere: "日付は決めず、記号だけ変える",
+    asTask: "タスク",
+    asEvent: "予定",
+    whereTaskDate: "その日のデイリーログに入ります",
+    whereEventDate: "その月のマンスリーログの、その日の行に入ります",
+    whereMonth: "今月ならマンスリーログ、先の月ならフューチャーログに入ります",
+    done: (w) => `${w} に入れました`,
+    dateLabel: (m, d) => `${m}/${d}`,
+    monthLabel: (y, m, thisYear) => (thisYear ? `${m}月` : `${y}年${m}月`),
+    addPlaceholder: "予定やタスクを書いて Enter",
+    addEvent: "予定",
+    addTask: "タスク",
+    add: "追加",
+    openDay: "この日のデイリーログを開く",
+    added: "追加しました",
+  },
   hero: {
     daily: "デイリーログ",
     monthly: "マンスリーログ",
@@ -205,6 +261,36 @@ const ja: UiStrings = {
 };
 
 const en: UiStrings = {
+  sched: {
+    titleTask: "Schedule for when?",
+    titleEvent: "When is it?",
+    byDate: "On a date",
+    byMonth: "In a month (no day yet)",
+    tomorrow: "Tomorrow",
+    dayAfter: "In 2 days",
+    weekend: "This Saturday",
+    nextWeek: "Next Monday",
+    thisMonth: "This month",
+    pick: "Use this date",
+    keepHere: "No date — just change the signifier",
+    asTask: "Task",
+    asEvent: "Event",
+    whereTaskDate: "Goes into that day's daily log",
+    whereEventDate: "Goes onto that day's line in the monthly log",
+    whereMonth: "This month goes to the monthly log; later months go to the future log",
+    done: (w) => `Added to ${w}`,
+    dateLabel: (m, d) => `${m}/${d}`,
+    monthLabel: (y, m, thisYear) => {
+      const n = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+      return thisYear ? n : `${n} ${y}`;
+    },
+    addPlaceholder: "Add an event or task, then Enter",
+    addEvent: "Event",
+    addTask: "Task",
+    add: "Add",
+    openDay: "Open this day's log",
+    added: "Added",
+  },
   hero: {
     daily: "Daily log",
     monthly: "Monthly log",
